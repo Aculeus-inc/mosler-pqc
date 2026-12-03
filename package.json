@@ -1,0 +1,30 @@
+{
+  "name": "@aculeus/mosler-pqc",
+  "version": "1.0.0",
+  "description": "Tight Core post-quantum cryptography, attestation and offline receipt verification",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=24.5.0" },
+  "dependencies": {},
+  "devDependencies": {},
+  "bin": { "mosler-verify": "./bin/mosler-verify.mjs" },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./hybrid-pqc": "./src/hybrid-pqc.mjs",
+    "./merkle-receipt": "./src/merkle-receipt.mjs",
+    "./vcr": "./src/vcr/index.mjs",
+    "./ra-tls": "./src/ra-tls/attestation.mjs",
+    "./verifier/webcrypto": "./src/verifier/webcrypto.mjs",
+    "./verifier/standalone-html": "./src/verifier/standalone-verifier.html"
+  },
+  "repository": { "type": "git", "url": "https://github.com/Aculeus-inc/mosler-pqc.git" },
+  "homepage": "https://github.com/Aculeus-inc/mosler-pqc#readme",
+  "bugs": { "url": "https://github.com/Aculeus-inc/mosler-pqc/issues" },
+  "files": ["src/", "bin/", "LICENSE", "README.md", "SPEC.md", "SECURITY.md", "BENCHMARKS.md"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:boundary": "node scripts/check-boundary.mjs",
+    "verify:cli": "node bin/mosler-verify.mjs --help",
+    "pack:check": "npm pack --dry-run"
+  }
+}

@@ -1,0 +1,3307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Aculeus Dayton — Air-Gapped Proof Bundle Verifier</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-subtle: #f3f2ec;
+      --seal-bg: #faf9f5;
+      --border: #dedbd2;
+      --border-strong: #c5c0b4;
+      --fg: #14171f;
+      --muted: #525965;
+      --ok-bg: #ecf7f0;
+      --ok-border: #9fd4b1;
+      --ok-fg: #135432;
+      --fail-bg: #fdf1f0;
+      --fail-border: #ebb3ae;
+      --fail-fg: #8b1e1b;
+      --warn-bg: #fef7e6;
+      --warn-border: #e6c675;
+      --warn-fg: #7a4b07;
+      --neutral-bg: #eef0f4;
+      --neutral-fg: #3b4454;
+      --accent: #007799;
+      --accent-hover: #005f7a;
+      --accent-ink: #ffffff;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111419;
+        --surface: #181c23;
+        --surface-subtle: #1f242e;
+        --seal-bg: #1b2029;
+        --border: #2c3340;
+        --border-strong: #3f4859;
+        --fg: #eef1f6;
+        --muted: #9ea7b8;
+        --ok-bg: #122b1f;
+        --ok-border: #245c3f;
+        --ok-fg: #86efac;
+        --fail-bg: #321619;
+        --fail-border: #6e2b31;
+        --fail-fg: #fca5a5;
+        --warn-bg: #332712;
+        --warn-border: #785a1c;
+        --warn-fg: #fcd34d;
+        --neutral-bg: #252b36;
+        --neutral-fg: #cbd5e1;
+        --accent: #00e5ff;
+        --accent-hover: #5ceeff;
+        --accent-ink: #0b1215;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: clip; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 3rem;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+    main > * { min-width: 0; }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .eyebrow {
+      margin: 0 0 0.25rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 72ch; }
+    .back-link {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--fg);
+      background: var(--surface);
+      text-decoration: none;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+    .back-link:hover { border-color: var(--border-strong); text-decoration: none; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      min-width: 0;
+    }
+    .cert-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 1.4rem 1rem;
+      text-align: center;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: var(--surface); }
+    .dropzone code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      padding: 0.1rem 0.3rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.85rem;
+    }
+    input[type="file"] { max-width: 100%; font-size: 0.88rem; color: var(--fg); }
+    .paste-details { margin-top: 0.9rem; }
+    .paste-summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.btn-secondary {
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border-strong);
+    }
+    button.btn-secondary:hover { background: var(--surface-subtle); }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 0.75rem;
+      padding: 0.65rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      resize: vertical;
+    }
+    .cert-seal-wrap {
+      background: var(--seal-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem;
+      display: grid;
+      gap: 0.95rem;
+    }
+    .cert-header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+    .cert-title-group { min-width: 0; }
+    .cert-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .cert-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .banner {
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.1rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border: 1px solid var(--border);
+    }
+    .banner[data-status="pass"] {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-fg);
+    }
+    .banner[data-status="warn"] {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-fg);
+    }
+    .banner[data-status="fail"] {
+      background: var(--fail-bg);
+      border-color: var(--fail-border);
+      color: var(--fail-fg);
+    }
+    .pq-notice-banner {
+      border-radius: var(--radius-sm);
+      padding: 0.8rem 1rem;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-left: 3px solid var(--warn-fg);
+      color: var(--warn-fg);
+      display: grid;
+      gap: 0.35rem;
+      font-size: 0.84rem;
+      min-width: 0;
+    }
+    .pq-notice-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      font-weight: 700;
+    }
+    .pq-notice-text {
+      margin: 0;
+      color: var(--warn-fg);
+      overflow-wrap: anywhere;
+    }
+    .banner[data-status="idle"] {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .banner-summary {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .cert-dossier {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      min-width: 0;
+    }
+    .dossier-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.8rem;
+      display: grid;
+      gap: 0.2rem;
+      min-width: 0;
+    }
+    .dossier-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .dossier-value {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--fg);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .dossier-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--fg);
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+    .dossier-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .framework-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.2rem;
+    }
+    .framework-pill {
+      display: inline-block;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .cert-body {
+      padding: 1.25rem;
+      display: grid;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.15rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .meta span { overflow-wrap: anywhere; }
+    .section-block {
+      display: grid;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    .section-heading-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .section-heading {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .section-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .receipt-grid {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      min-width: 0;
+    }
+    @media (max-width: 720px) {
+      .cert-dossier, .receipt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .cert-dossier, .receipt-grid { grid-template-columns: 1fr; }
+    }
+    .receipt-chip {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    .receipt-kind-label {
+      font-size: 0.83rem;
+      font-weight: 550;
+      color: var(--fg);
+      overflow-wrap: anywhere;
+    }
+    .receipt-count {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      flex-shrink: 0;
+    }
+    .zk-claims-grid {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    @media (max-width: 640px) {
+      .zk-claims-grid { grid-template-columns: 1fr; }
+    }
+    .zk-claim-card {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--ok-fg);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 0.65rem 0.85rem;
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    .zk-claim-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .zk-claim-value {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--fg);
+      overflow-wrap: anywhere;
+    }
+    .zk-claim-digest {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .zk-blinded-banner {
+      margin-top: 0.35rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem 0.85rem;
+      font-size: 0.84rem;
+    }
+    .zk-blinded-banner strong { color: var(--fg); }
+    .zk-blinded-banner span { color: var(--muted); }
+    .inv-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+    .inv-row {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+      background: var(--surface);
+      display: grid;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+    .inv-row[data-ok="true"] { border-left: 3px solid var(--ok-fg); }
+    .inv-row[data-status="requires_native_cli_verifier"] { border-left: 3px solid var(--warn-fg); }
+    .inv-row[data-ok="false"] { border-left: 3px solid var(--fail-fg); }
+    .inv-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      font-weight: 600;
+      font-size: 0.91rem;
+    }
+    .inv-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+    .inv-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .inv-desc {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 0.16rem 0.58rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .badge-pass { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-border); }
+    .badge-fail { background: var(--fail-bg); color: var(--fail-fg); border: 1px solid var(--fail-border); }
+    .badge-tier-executed { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-border); }
+    .badge-tier-reference { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-tier-retrieved { background: var(--neutral-bg); color: var(--neutral-fg); }
+    .prov-section { display: grid; gap: 0.55rem; min-width: 0; }
+    .prov-heading { margin: 0; font-size: 0.96rem; font-weight: 650; }
+    .prov-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+    .prov-row {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.9rem;
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    .prov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+    .prov-label { font-size: 0.84rem; color: var(--muted); }
+    .prov-hashes {
+      display: grid;
+      gap: 0.15rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+    .hidden { display: none; }
+    .fail-box {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--fail-bg);
+      border: 1px solid var(--fail-border);
+      min-width: 0;
+    }
+    .fail-heading { margin: 0 0 0.35rem; font-size: 0.88rem; color: var(--fail-fg); }
+    .fail-list { list-style: none; padding: 0; margin: 0.35rem 0 0; display: grid; gap: 0.3rem; font-size: 0.82rem; }
+    .fail-item {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--fail-fg);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .cert-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem 1rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    @media (max-width: 520px) {
+      body { padding: 1.15rem 0.75rem 2rem; }
+      .card, .cert-seal-wrap, .cert-body { padding: 1rem; }
+      .cert-dossier { grid-template-columns: 1fr; }
+      .receipt-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { margin: 0.45in; }
+      :root {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-subtle: #f7f7f5;
+        --seal-bg: #f8f8f6;
+        --border: #c9c9c2;
+        --border-strong: #9c9c95;
+        --fg: #111111;
+        --muted: #444444;
+        --ok-bg: #eef7f1;
+        --ok-border: #86bfa0;
+        --ok-fg: #114c2c;
+        --fail-bg: #fbeeed;
+        --fail-border: #d99b95;
+        --fail-fg: #7f1d1d;
+        --warn-bg: #fef7e6;
+        --warn-border: #d9b562;
+        --warn-fg: #7a4b07;
+      }
+      body { padding: 0; background: #ffffff; color: #111111; font-size: 9.5pt; line-height: 1.38; }
+      main { max-width: 100%; gap: 0.6rem; }
+      .no-print, .back-link { display: none !important; }
+      .card { border-radius: 6px; box-shadow: none; }
+      .cert-seal-wrap { padding: 0.75rem 0.9rem; gap: 0.55rem; }
+      .cert-body { padding: 0.75rem 0.9rem; gap: 0.7rem; }
+      .cert-dossier { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+      .dossier-cell { padding: 0.42rem 0.55rem; break-inside: avoid; }
+      .receipt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+      .receipt-chip { padding: 0.35rem 0.5rem; break-inside: avoid; }
+      .inv-list { gap: 0.35rem; }
+      .inv-row { padding: 0.45rem 0.65rem; gap: 0.18rem; break-inside: avoid; }
+      .fail-box, .prov-row, .section-block { break-inside: avoid; }
+      .cert-footer { padding: 0.45rem 0.9rem; font-size: 7.5pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="no-print">
+      <div class="header-row">
+        <div>
+          <p class="eyebrow">Aculeus Dayton · Zero-Network Cryptographic Audit</p>
+          <h1>Air-Gapped Proof Bundle Verifier</h1>
+        </div>
+        <a id="back-to-workspace" class="back-link hidden" href="/ask">&larr; Back to Workspace</a>
+      </div>
+      <p>100% offline WebCrypto verification (zero CDN, zero network, zero database) for Case Proof Bundles (8 invariants), SOC 2 / Cyber Insurance Compliance Evidence Packs (5 invariants), and Zero-Knowledge Selective-Disclosure Proofs (5 invariants).</p>
+    </header>
+
+    <section class="card no-print">
+      <div id="dropzone" class="dropzone" tabindex="0" aria-label="Drop a .dayton-proof.json, .dayton-compliance-pack.json, or .dayton-zk-proof.json file here">
+        <strong>Drop a <code>.dayton-proof.json</code>, <code>.dayton-compliance-pack.json</code>, or <code>.dayton-zk-proof.json</code> file here</strong>
+        <div class="controls">
+          <input id="bundle-file" data-testid="bundle-file-input" type="file" accept=".json,.dayton-proof.json,.dayton-compliance-pack.json,.dayton-zk-proof.json,application/json">
+        </div>
+      </div>
+      <details class="paste-details">
+        <summary class="paste-summary">Or paste raw proof bundle, compliance pack, or selective-disclosure proof JSON</summary>
+        <textarea id="bundle-json" data-testid="bundle-json-input" placeholder='{"schema":"dayton.proof-bundle.v1" | "dayton.compliance-evidence-pack.v1" | "dayton-zk-proof/1",...}'></textarea>
+        <div class="controls">
+          <button id="verify-btn" data-testid="verify-btn" type="button" class="btn-secondary">Verify Offline</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="certificate-card" class="card cert-card" data-testid="verification-certificate" aria-live="polite">
+      <div class="cert-seal-wrap">
+        <div id="cert-header" class="cert-header-top hidden" data-testid="certificate-header">
+          <div class="cert-title-group">
+            <p class="eyebrow">Aculeus Dayton · Cryptographic Verification Certificate</p>
+            <h2 id="cert-title" class="cert-title">Compliance Evidence Pack Verification</h2>
+          </div>
+          <div class="cert-actions no-print">
+            <button id="print-cert-btn" data-testid="print-certificate-btn" type="button">Print Verification Certificate (PDF)</button>
+          </div>
+        </div>
+
+        <div id="status-banner" class="banner" data-testid="verify-status" data-status="idle">
+          <span id="status-label">Awaiting proof bundle or compliance pack</span>
+          <span id="status-summary" class="banner-summary" data-testid="verify-summary">0 invariants checked</span>
+        </div>
+
+        <div id="pq-status-banner" class="pq-notice-banner hidden" data-testid="pq-status-banner" data-pq-status="not_present">
+          <div class="pq-notice-head">
+            <span id="pq-status-title">Post-Quantum Signature Verification Status</span>
+            <span id="pq-status-badge" class="badge badge-warn" data-testid="pq-status-badge">CLI VERIFIER REQUIRED</span>
+          </div>
+          <p id="pq-status-text" class="pq-notice-text" data-testid="pq-status-text"></p>
+        </div>
+
+        <div id="bundle-meta" class="meta" data-testid="bundle-meta"></div>
+        <div id="cert-dossier" class="cert-dossier hidden" data-testid="certificate-dossier"></div>
+      </div>
+
+      <div class="cert-body">
+        <div id="zk-claims-section" class="section-block hidden" data-testid="zk-claims-section">
+          <div class="section-heading-row">
+            <h3 class="section-heading">Verified Disclosed Claims</h3>
+            <p id="zk-claims-sub" class="section-sub" data-testid="zk-claims-sub"></p>
+          </div>
+          <ul id="zk-claims-list" class="zk-claims-grid" data-testid="zk-claims-list"></ul>
+          <div id="zk-blinded-banner" class="zk-blinded-banner hidden" data-testid="zk-blinded-banner"></div>
+        </div>
+
+        <div id="receipt-breakdown" class="section-block hidden" data-testid="receipt-breakdown">
+          <div class="section-heading-row">
+            <h3 class="section-heading">Verified Receipt Breakdown by Entry Kind</h3>
+            <p id="receipt-breakdown-sub" class="section-sub"></p>
+          </div>
+          <ul id="receipt-breakdown-list" class="receipt-grid" data-testid="receipt-breakdown-list"></ul>
+        </div>
+
+        <div id="provenance-section" class="prov-section hidden" data-testid="provenance-section">
+          <h3 class="prov-heading">Policy &amp; Rule Provenance</h3>
+          <ul id="provenance-list" class="prov-list" data-testid="provenance-list"></ul>
+        </div>
+
+        <div id="invariants-section" class="section-block">
+          <div id="invariants-heading-row" class="section-heading-row hidden">
+            <h3 class="section-heading">Cryptographic Invariant Proofs</h3>
+            <p id="invariants-sub" class="section-sub"></p>
+          </div>
+          <ul id="invariant-list" class="inv-list" data-testid="invariant-list"></ul>
+        </div>
+
+        <div id="failure-summary" class="fail-box hidden">
+          <h3 class="fail-heading">Failure Diagnostics</h3>
+          <ul id="failure-codes" class="fail-list" data-testid="failure-codes"></ul>
+        </div>
+      </div>
+
+      <footer class="cert-footer" data-testid="certificate-footer">
+        <span>Verified locally via browser WebCrypto (SubtleCrypto) · Zero network calls · Zero external scripts</span>
+        <span id="cert-verified-at">Ready for offline verification</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict"
+
+      const PROOF_BUNDLE_SCHEMA = "dayton.proof-bundle.v1"
+      const PROOF_BUNDLE_SIGN_DOMAIN = "aculeus.dayton.proof_bundle.v2"
+      const COMPLIANCE_PACK_SCHEMA = "dayton.compliance-evidence-pack.v1"
+      const COMPLIANCE_PACK_SIGN_DOMAIN = "aculeus.dayton.compliance_pack.v2"
+      const COMPLIANCE_PACK_PQ_DOMAIN = `${COMPLIANCE_PACK_SIGN_DOMAIN}:pq_witness`
+      const ZK_PROOF_SCHEMA = "dayton-zk-proof/1"
+      const ZK_CLAIM_DIGEST_PREFIX = "dayton-sd-claim/1:"
+      const ZK_COMMITMENT_ROOT_PREFIX = "dayton-sd-root/1:"
+      const ZK_SIGNING_DOMAIN = "aculeus.dayton.zk_exchange.v1"
+      const ZK_PQ_WITNESS_DOMAIN = `${ZK_SIGNING_DOMAIN}:pq_witness`
+      const ZK_PQ_WITNESS_LEGACY_DOMAIN = `${ZK_SIGNING_DOMAIN}:pq_witness\n`
+      const PQ_REQUIRES_NATIVE_CLI_NOTICE =
+        "Classical Ed25519 & digest binding verified in browser; run `mosler-verify bundle <bundle.json> --org-key <org-key.json>` on Node 24 / OpenSSL 3.5+ to cryptographically verify FIPS 204/205 PQ signatures — browser WebCrypto cannot verify ML-DSA-87/SLH-DSA"
+      const ZK_CLAIM_KEY_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u
+      const ZK_SPKI_PUBLIC_PEM_RE = /^-----BEGIN PUBLIC KEY-----\r?\n[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\r?\n?$/u
+      const PQ_WITNESS_SIG_SPECS = Object.freeze({
+        ed25519: Object.freeze({ b64Len: 86, rawBytes: 64 }),
+        ml_dsa_87: Object.freeze({ b64Len: 6170, rawBytes: 4627 }),
+        slh_dsa_shake_256f: Object.freeze({ b64Len: 66475, rawBytes: 49856 }),
+        slh_dsa_shake_256s: Object.freeze({ b64Len: 39723, rawBytes: 29792 }),
+      })
+      const PQ_PUBLIC_KEY_PEM_FIELDS = Object.freeze([
+        "ed25519PublicPem",
+        "mlDsa87PublicPem",
+        "slhDsaShake256fPublicPem",
+        "slhDsaShake256sPublicPem",
+      ])
+      const ALL_SAME_CHAR_RE = /^(.)\1+$/u
+      const ZK_FORBIDDEN_PROTO_KEYS = new Set(["__proto__", "constructor", "prototype"])
+      const COMPLIANCE_GENESIS_HASH = "0".repeat(64)
+      const COMPLIANCE_KIND_SET = new Set([
+        "privacy_egress",
+        "routing_decision",
+        "passkey_approval",
+        "cyber_closure",
+        "ontology_provenance",
+        "governance_audit",
+        "policy_comparison",
+        "tenant_sop",
+        "bec_readiness_check",
+        "roe_scope_signed",
+        "tabletop_drill",
+        "connector_delivery",
+        "research_brief",
+        "questionnaire_pack",
+      ])
+      const FORBIDDEN_SECRET_KEYS = new Set([
+        "api_key", "apikey", "secret", "client_secret", "private_key", "private_key_pem",
+        "password", "passwd", "access_token", "refresh_token", "bearer_token",
+        "raw_secret", "raw_pii", "unmasked_prompt", "unmasked_text",
+        "ssn", "social_security_number", "bank_account_number", "card_number", "cvv",
+      ])
+      const RAW_SECRET_PATTERNS = [
+        /(?<![A-Za-z0-9_-])(?:ak_|pai-|sk-inference-)[A-Za-z0-9_-]{24,}/u,
+        /sk-ant-[A-Za-z0-9_-]{20,}/u,
+        /sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{32,}/u,
+        /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{20,}(?![A-Za-z0-9_-])/u,
+        /(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/u,
+        /AKIA[0-9A-Z]{16}/u,
+        /AIza[0-9A-Za-z_-]{35}/u,
+        /ya29\.[0-9A-Za-z_-]{20,}/u,
+        /gh[pousr]_[A-Za-z0-9]{30,}/u,
+        /github_pat_\w{20,}/u,
+        /glpat-[A-Za-z0-9_-]{20,}/u,
+        /xox[abposr]-[A-Za-z0-9-]{10,}/u,
+        /npm_[A-Za-z0-9]{36}/u,
+        /hf_[A-Za-z0-9]{30,}/u,
+        /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*/u,
+        /-----BEGIN [A-Z ]*PRIVATE KEY-----/u,
+        /\b[a-z][a-z0-9+.-]*:\/{2}[^\s/@:]*:(?!\[redacted(?:\s+secret)?\]@)[^\s/@]+@/iu,
+        /\bAUTHORIZATION:\s*(?:basic|bearer)\s+(?!\[redacted(?:\s+secret)?\])\S+/iu,
+      ]
+      const PASSKEY_CHALLENGE_DOMAIN = "aculeus.dayton.passkey.v2\n"
+      const LEGACY_V1_EVENT_DOMAIN = "aculeus.dayton.event.v1\n"
+      const EPISTEMIC_SCHEMA = "dayton.epistemic.v1"
+      const POLICY_PROVENANCE_SCHEMA = "dayton.policy-provenance.v1"
+      const PROVENANCE_UNVERIFIED_EXECUTION = "PROVENANCE_UNVERIFIED_EXECUTION"
+      const PROVENANCE_INVALID_ENTRY = "PROVENANCE_INVALID_ENTRY"
+      const PROVENANCE_TIER_RANK = { retrieved: 1, reference: 2, executed: 3 }
+      const PROVENANCE_TIER_LABELS = {
+        retrieved: "Retrieved in context (not proof of compliance)",
+        reference: "Structural reference match (heuristic only)",
+        executed: "Deterministic execution verified (cryptographic proof)",
+      }
+
+      const HEX_64 = /^[0-9a-f]{64}$/u
+      const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu
+      const B64URL_RE = /^[A-Za-z0-9_-]+$/u
+      const SIG_64_RE = /^[A-Za-z0-9_-]{86}$/u
+      const DOMAIN_V2_RE = /^aculeus\.dayton\.[a-z][a-z0-9._-]{0,63}\.v2$/u
+      const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
+      const enc = new TextEncoder()
+      const dec = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+
+      function canonical(value) {
+        if (value === null || typeof value !== "object") {
+          if (typeof value === "number" && !Number.isFinite(value)) throw new TypeError("Non-finite number in canonical JSON")
+          if (typeof value === "bigint") throw new TypeError("BigInt in canonical JSON")
+          return JSON.stringify(value)
+        }
+        if (typeof value.toJSON === "function") return canonical(value.toJSON())
+        if (Array.isArray(value)) {
+          return `[${value.map((item) => (item === undefined || typeof item === "function" ? "null" : canonical(item))).join(",")}]`
+        }
+        const parts = []
+        for (const key of Object.keys(value).sort()) {
+          const item = value[key]
+          if (item === undefined || typeof item === "function" || typeof item === "symbol") continue
+          parts.push(`${JSON.stringify(key)}:${canonical(item)}`)
+        }
+        return `{${parts.join(",")}}`
+      }
+
+      async function sha256Bytes(data) {
+        const bytes = typeof data === "string" ? enc.encode(data) : data
+        return new Uint8Array(await window.crypto.subtle.digest("SHA-256", bytes))
+      }
+
+      async function sha256Hex(data) {
+        const bytes = await sha256Bytes(data)
+        let out = ""
+        for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0")
+        return out
+      }
+
+      const KECCAK_RC = [
+        0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+        0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+        0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+        0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+        0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+        0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
+      ]
+      const KECCAK_RHO = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14]
+      const KECCAK_PI = [0, 6, 12, 18, 24, 3, 9, 10, 16, 22, 1, 7, 13, 19, 20, 4, 5, 11, 17, 23, 2, 8, 14, 15, 21]
+      const KECCAK_MASK64 = 0xffffffffffffffffn
+
+      function rotl64(v, s) {
+        return s === 0 ? v : (((v << BigInt(s)) | (v >> BigInt(64 - s))) & KECCAK_MASK64)
+      }
+
+      function keccakF1600(st) {
+        const c = new BigUint64Array(5)
+        const b = new BigUint64Array(25)
+        for (let r = 0; r < 24; r++) {
+          for (let x = 0; x < 5; x++) c[x] = st[x] ^ st[x + 5] ^ st[x + 10] ^ st[x + 15] ^ st[x + 20]
+          for (let x = 0; x < 5; x++) {
+            const d = c[(x + 4) % 5] ^ rotl64(c[(x + 1) % 5], 1)
+            for (let y = 0; y < 25; y += 5) st[x + y] ^= d
+          }
+          for (let i = 0; i < 25; i++) b[i] = rotl64(st[KECCAK_PI[i]], KECCAK_RHO[KECCAK_PI[i]])
+          for (let y = 0; y < 25; y += 5) {
+            for (let x = 0; x < 5; x++) {
+              st[x + y] = b[x + y] ^ ((~b[((x + 1) % 5) + y] & KECCAK_MASK64) & b[((x + 2) % 5) + y])
+            }
+          }
+          st[0] ^= KECCAK_RC[r]
+        }
+      }
+
+      function sha3_256Hex(data) {
+        const bytes = typeof data === "string"
+          ? enc.encode(data)
+          : new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+        const rate = 136
+        const st = new BigUint64Array(25)
+        const block = new Uint8Array(rate)
+        const absorb = (buf, off) => {
+          for (let i = 0; i < 17; i++) {
+            const j = off + i * 8
+            let lane = 0n
+            for (let k = 7; k >= 0; k--) lane = (lane << 8n) | BigInt(buf[j + k])
+            st[i] ^= lane
+          }
+          keccakF1600(st)
+        }
+        let pos = 0
+        while (pos + rate <= bytes.length) {
+          absorb(bytes, pos)
+          pos += rate
+        }
+        block.fill(0)
+        const rem = bytes.length - pos
+        if (rem > 0) block.set(bytes.subarray(pos), 0)
+        block[rem] ^= 0x06
+        block[rate - 1] ^= 0x80
+        absorb(block, 0)
+        let out = ""
+        for (let i = 0; i < 4; i++) {
+          let lane = st[i]
+          for (let k = 0; k < 8; k++) {
+            out += Number(lane & 0xffn).toString(16).padStart(2, "0")
+            lane >>= 8n
+          }
+        }
+        return out
+      }
+
+      async function dualHash(data) {
+        const sha256 = await sha256Hex(data)
+        const sha3_256 = sha3_256Hex(data)
+        return { sha256, sha3_256, combined: `${sha256}:${sha3_256}` }
+      }
+
+      function hexToBytes(hex) {
+        const out = new Uint8Array(hex.length / 2)
+        for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+        return out
+      }
+
+      const ED25519_SPKI_PREFIX = hexToBytes("302a300506032b6570032100")
+      const ML_DSA_87_SPKI_PREFIX = hexToBytes("30820a32300b060960864801650304031303820a2100")
+      const SLH_DSA_SHAKE_256F_SPKI_PREFIX = hexToBytes("3050300b060960864801650304031f034100")
+      const SLH_DSA_SHAKE_256S_SPKI_PREFIX = hexToBytes("3050300b060960864801650304031e034100")
+
+      function matchesSpkiSpec(der, prefix, expectedLen) {
+        if (der.length !== expectedLen) return false
+        for (let i = 0; i < prefix.length; i++) {
+          if (der[i] !== prefix[i]) return false
+        }
+        return true
+      }
+
+      function validatePqSignatureBlobWebCrypto(sig, alg) {
+        const spec = PQ_WITNESS_SIG_SPECS[alg]
+        if (!spec || typeof sig !== "string" || sig.length !== spec.b64Len || !B64URL_RE.test(sig)) return false
+        if (ALL_SAME_CHAR_RE.test(sig)) return false
+        try {
+          const raw = fromBase64Url(sig)
+          if (raw.length !== spec.rawBytes) return false
+          const sampleLen = Math.min(raw.length, 512)
+          const distinct = new Set()
+          for (let i = 0; i < sampleLen; i++) {
+            distinct.add(raw[i])
+            if (distinct.size >= 16) return true
+          }
+          return false
+        } catch {
+          return false
+        }
+      }
+
+      async function verifyPqPublicKeysWebCrypto(pqPublicKeys) {
+        if (!pqPublicKeys || typeof pqPublicKeys !== "object" || Array.isArray(pqPublicKeys)) {
+          return { ok: false, code: "PQ_KEYS_INVALID", message: "PQ public key bundle must be an object." }
+        }
+        const edPem = typeof pqPublicKeys.ed25519PublicPem === "string" ? pqPublicKeys.ed25519PublicPem : null
+        const mlPem = typeof pqPublicKeys.mlDsa87PublicPem === "string" ? pqPublicKeys.mlDsa87PublicPem : null
+        const slh256fPem = typeof pqPublicKeys.slhDsaShake256fPublicPem === "string" ? pqPublicKeys.slhDsaShake256fPublicPem : null
+        const slh256sPem = typeof pqPublicKeys.slhDsaShake256sPublicPem === "string" ? pqPublicKeys.slhDsaShake256sPublicPem : null
+        if (!edPem || !mlPem || (!slh256fPem && !slh256sPem)) {
+          return { ok: false, code: "PQ_KEYS_INVALID", message: "PQ public keys must bind Ed25519, ML-DSA-87, and SLH-DSA." }
+        }
+        try {
+          const edDer = pemToSpkiDer(edPem)
+          if (!matchesSpkiSpec(edDer, ED25519_SPKI_PREFIX, 44)) {
+            return { ok: false, code: "PQ_KEYS_INVALID", message: "Slot 1 PQ public key is not a valid Ed25519 SPKI DER." }
+          }
+          await window.crypto.subtle.importKey("spki", edDer, { name: "Ed25519" }, false, ["verify"])
+
+          const mlDer = pemToSpkiDer(mlPem)
+          if (!matchesSpkiSpec(mlDer, ML_DSA_87_SPKI_PREFIX, 2614)) {
+            return { ok: false, code: "PQ_KEYS_INVALID", message: "Slot 2 PQ public key is not a valid FIPS 204 ML-DSA-87 SPKI DER." }
+          }
+
+          let slh256fDer = null
+          if (slh256fPem) {
+            slh256fDer = pemToSpkiDer(slh256fPem)
+            if (!matchesSpkiSpec(slh256fDer, SLH_DSA_SHAKE_256F_SPKI_PREFIX, 82)) {
+              return { ok: false, code: "PQ_KEYS_INVALID", message: "Slot 3 PQ public key is not a valid FIPS 205 SLH-DSA-SHAKE-256f SPKI DER." }
+            }
+          }
+          let slh256sDer = null
+          if (slh256sPem) {
+            slh256sDer = pemToSpkiDer(slh256sPem)
+            if (!matchesSpkiSpec(slh256sDer, SLH_DSA_SHAKE_256S_SPKI_PREFIX, 82)) {
+              return { ok: false, code: "PQ_KEYS_INVALID", message: "Slot 3 PQ public key is not a valid FIPS 205 SLH-DSA-SHAKE-256s SPKI DER." }
+            }
+          }
+          const parts = [edDer, mlDer]
+          if (slh256fDer) parts.push(slh256fDer)
+          if (slh256sDer) parts.push(slh256sDer)
+          const fingerprint = (await dualHash(concatBytes(...parts))).combined
+          if (pqPublicKeys.fingerprint !== undefined && pqPublicKeys.fingerprint !== fingerprint) {
+            return { ok: false, code: "PQ_FINGERPRINT_MISMATCH", message: "Declared pq_public_keys.fingerprint does not match recomputed DER SPKI dual-hash fingerprint." }
+          }
+          return { ok: true, fingerprint }
+        } catch (err) {
+          return { ok: false, code: "PQ_KEYS_INVALID", message: err instanceof Error ? err.message : "Invalid PQ SPKI PEM." }
+        }
+      }
+
+      function buildCompliancePackPqSigningBytes(pack) {
+        const pqManifest = {
+          schema: pack.schema,
+          pack_id: pack.pack_id,
+          tenant_id: pack.tenant_id,
+          pack_sha256: pack.pack_sha256,
+          chain_head_hash: pack.chain_head_hash,
+          entry_count: Array.isArray(pack.entries) ? pack.entries.length : 0,
+          pq_required: true,
+          pq_fingerprint: pack.pq_fingerprint,
+        }
+        return enc.encode(`${COMPLIANCE_PACK_PQ_DOMAIN}\n${canonical(pqManifest)}`)
+      }
+
+      function isAllowedZkPqDomain(domain) {
+        return domain === ZK_PQ_WITNESS_DOMAIN || domain === ZK_PQ_WITNESS_LEGACY_DOMAIN
+      }
+
+      function toBase64Url(bytes) {
+        let bin = ""
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+        return btoa(bin).replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "")
+      }
+
+      function fromBase64Url(str) {
+        if (typeof str !== "string" || str.length === 0 || !B64URL_RE.test(str)) throw new TypeError("Invalid base64url")
+        const padded = str.replace(/-/gu, "+").replace(/_/gu, "/") + "===".slice((str.length + 3) % 4)
+        const bin = atob(padded)
+        const out = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+        if (toBase64Url(out) !== str) throw new TypeError("Non-canonical base64url")
+        return out
+      }
+
+      function pemToSpkiDer(pem) {
+        if (typeof pem !== "string" || !pem.includes("-----BEGIN PUBLIC KEY-----") || !pem.includes("-----END PUBLIC KEY-----")) {
+          throw new TypeError("Invalid SPKI PEM")
+        }
+        const b64 = pem.replace(/-----BEGIN PUBLIC KEY-----/gu, "").replace(/-----END PUBLIC KEY-----/gu, "").replace(/\s+/gu, "")
+        const bin = atob(b64)
+        const out = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+        if (out.length < 32) throw new TypeError("Truncated SPKI DER")
+        return out
+      }
+
+      function concatBytes(...parts) {
+        let total = 0
+        for (const p of parts) total += p.length
+        const out = new Uint8Array(total)
+        let off = 0
+        for (const p of parts) { out.set(p, off); off += p.length }
+        return out
+      }
+
+      function bytesEqual(a, b) {
+        if (a.length !== b.length) return false
+        let d = 0
+        for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]
+        return d === 0
+      }
+
+      function parseOrigin(origin) {
+        const url = new URL(origin)
+        if (url.origin !== origin || !(url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)))) {
+          throw new TypeError("Disallowed WebAuthn origin")
+        }
+        return { origin: url.origin, rpId: url.hostname }
+      }
+
+      // ---- Exact BigInt rational math for offline deterministic_calc verification ----
+      function gcd(a, b) {
+        let x = a < 0n ? -a : a
+        let y = b < 0n ? -b : b
+        while (y !== 0n) { const t = x % y; x = y; y = t }
+        return x === 0n ? 1n : x
+      }
+      function makeRat(n, d = 1n) {
+        if (d === 0n) throw new RangeError("Division by zero")
+        if (d < 0n) { n = -n; d = -d }
+        if (n === 0n) return { num: 0n, den: 1n }
+        const g = gcd(n, d)
+        return { num: n / g, den: d / g }
+      }
+      function parseRat(raw) {
+        const cleaned = String(raw).trim().replace(/^(?:US\$|CA\$|AU\$|USD|EUR|GBP|CAD|AUD|JPY)\s*/iu, "").replace(/\s*(?:USD|EUR|GBP|CAD|AUD|JPY|bps|basis points?|percent|pct)$/iu, "").replace(/[$€£¥%\s]/gu, "").replace(/,/gu, "")
+        const m = /^([+-])?(\d+)(?:\.(\d+))?$/u.exec(cleaned)
+        if (!m) return null
+        const sign = m[1] === "-" ? -1n : 1n
+        const frac = m[3] ?? ""
+        if (frac.length > 36) return null
+        const digits = BigInt(m[2] + frac) * sign
+        return makeRat(digits, 10n ** BigInt(frac.length))
+      }
+      function multiplierForSuffixOffline(suffix) {
+        const s = String(suffix ?? "").trim().toLowerCase()
+        if (s === "k" || s === "thousand") return 1000n
+        if (s === "m" || s === "million") return 1000000n
+        if (s === "b" || s === "billion") return 1000000000n
+        return 1n
+      }
+      function extractNumericTokensOffline(text) {
+        if (typeof text !== "string" || text.length === 0) return []
+        const tokens = []
+        const claimed = []
+        const overlaps = (s, e) => claimed.some(([cs, ce]) => s < ce && e > cs)
+        const claim = (s, e) => { claimed.push([s, e]) }
+        // Claim dates first so calendar digits are not treated as standalone quantities
+        for (const m of text.matchAll(/(?<![A-Za-z0-9_])\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?(?![0-9])/gu)) {
+          claim(m.index ?? 0, (m.index ?? 0) + m[0].length)
+        }
+        for (const m of text.matchAll(/(?<![A-Za-z0-9_/])\d{1,2}\/\d{1,2}\/\d{4}(?![0-9/])/gu)) {
+          claim(m.index ?? 0, (m.index ?? 0) + m[0].length)
+        }
+        const monthPat = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+        for (const m of text.matchAll(new RegExp(`(?<![A-Za-z])${monthPat}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,\\s*\\d{4}|\\s+\\d{4})(?![0-9])`, "giu"))) {
+          claim(m.index ?? 0, (m.index ?? 0) + m[0].length)
+        }
+        for (const m of text.matchAll(new RegExp(`(?<![A-Za-z0-9])\\d{1,2}(?:st|nd|rd|th)?\\s+${monthPat}\\.?\\s+\\d{4}(?![0-9])`, "giu"))) {
+          claim(m.index ?? 0, (m.index ?? 0) + m[0].length)
+        }
+        // Symbol-prefixed currency (e.g. $80,000, -$1,450.00, ($500), US$2.5M)
+        for (const m of text.matchAll(/(?<![A-Za-z0-9_])(\()?([+-])?(?:US\$|CA\$|AU\$|[$€£¥])\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s*(thousand|million|billion|[kKMB])\b)?(\))?/gu)) {
+          const start = m.index ?? 0
+          const end = start + m[0].length
+          if (overlaps(start, end)) continue
+          const neg = (Boolean(m[1]) && Boolean(m[6]) && !m[2]) || m[2] === "-"
+          const r = parseRat(`${neg ? "-" : ""}${m[3]}${m[4] ? `.${m[4]}` : ""}`)
+          if (!r) continue
+          claim(start, end)
+          tokens.push({ raw: m[0], rational: ratMul(r, makeRat(multiplierForSuffixOffline(m[5]), 1n)) })
+        }
+        // Percentages & bps
+        for (const m of text.matchAll(/(?<![A-Za-z0-9_])([+-])?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*(?:%|percent\b|pct\b|bps\b|basis points?\b)/giu)) {
+          const start = m.index ?? 0
+          const end = start + m[0].length
+          if (overlaps(start, end)) continue
+          if (m[1] === "-" && start > 0 && /[A-Za-z]/u.test(text[start - 1])) continue
+          const r = parseRat(`${m[1] === "-" ? "-" : ""}${m[2]}${m[3] ? `.${m[3]}` : ""}`)
+          if (!r) continue
+          claim(start, end)
+          tokens.push({ raw: m[0], rational: r })
+        }
+        // Standalone integers and decimals (skipping letter-hyphen codes like GR-42, SHA-256, Tier-0, CVE-2024-1234 and HH:MM:SS)
+        for (const m of text.matchAll(/(?<![A-Za-z0-9_])([+-])?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![A-Za-z0-9_])/gu)) {
+          const start = m.index ?? 0
+          const end = start + m[0].length
+          if (overlaps(start, end)) continue
+          if (m[1] === "-" && start > 0 && /[A-Za-z0-9]/u.test(text[start - 1])) continue
+          if (!m[1] && start > 1 && text[start - 1] === "-" && /[A-Za-z0-9]/u.test(text[start - 2])) continue
+          if (start > 0 && text[start - 1] === ":" && /^\d{2}$/u.test(m[0])) continue
+          const r = parseRat(`${m[1] === "-" ? "-" : ""}${m[2]}${m[3] ? `.${m[3]}` : ""}`)
+          if (!r) continue
+          claim(start, end)
+          tokens.push({ raw: m[0], rational: r })
+        }
+        return tokens
+      }
+      function ratAdd(a, b) { return makeRat(a.num * b.den + b.num * a.den, a.den * b.den) }
+      function ratSub(a, b) { return makeRat(a.num * b.den - b.num * a.den, a.den * b.den) }
+      function ratMul(a, b) { return makeRat(a.num * b.num, a.den * b.den) }
+      function ratDiv(a, b) { return makeRat(a.num * b.den, a.den * b.num) }
+      function ratCmp(a, b) { const l = a.num * b.den, r = b.num * a.den; return l < r ? -1 : l > r ? 1 : 0 }
+      function ratEq(a, b) { return a.num === b.num && a.den === b.den }
+
+      function resolveJsonPointer(doc, pointer) {
+        if (pointer === "") return { ok: true, value: doc }
+        if (typeof pointer !== "string" || !pointer.startsWith("/")) return { ok: false, message: "Invalid JSON Pointer" }
+        const segs = pointer.slice(1).split("/").map((s) => s.replace(/~1/gu, "/").replace(/~0/gu, "~"))
+        let cur = doc
+        for (const s of segs) {
+          if (s === "__proto__" || s === "prototype" || s === "constructor") return { ok: false, message: "Forbidden pointer segment" }
+          if (Array.isArray(cur)) {
+            if (!/^(?:0|[1-9]\d*)$/u.test(s)) return { ok: false, message: "Invalid array index" }
+            const idx = Number(s)
+            if (idx >= cur.length) return { ok: false, message: "Pointer out of range" }
+            cur = cur[idx]
+          } else if (cur && typeof cur === "object" && Object.hasOwn(cur, s)) {
+            cur = cur[s]
+          } else {
+            return { ok: false, message: `Missing JSON pointer target "${pointer}"` }
+          }
+        }
+        return { ok: true, value: cur }
+      }
+
+      function deduplicatePolicyProvenanceOffline(entries) {
+        const byTuple = new Map()
+        for (const raw of entries) {
+          if (!raw || typeof raw !== "object") continue
+          if (typeof raw.policy_id !== "string" || !HEX_64.test(String(raw.policy_sha256)) || !Object.hasOwn(PROVENANCE_TIER_RANK, raw.tier)) continue
+          const key = `${raw.policy_id}\0${raw.policy_sha256}`
+          const existing = byTuple.get(key)
+          if (!existing) {
+            const created = {
+              policy_id: raw.policy_id,
+              policy_sha256: raw.policy_sha256,
+              tier: raw.tier,
+              tier_label: PROVENANCE_TIER_LABELS[raw.tier],
+              compliance_proof: raw.tier === "executed",
+              evidence_ref: raw.evidence_ref,
+              evidence_refs: [raw.evidence_ref],
+              observed_tiers: [raw.tier],
+            }
+            if (raw.receipt_sha256) created.receipt_sha256 = raw.receipt_sha256
+            if (raw.label) created.label = raw.label
+            byTuple.set(key, created)
+          } else {
+            if (raw.evidence_ref && !existing.evidence_refs.includes(raw.evidence_ref)) existing.evidence_refs.push(raw.evidence_ref)
+            if (!existing.observed_tiers.includes(raw.tier)) {
+              existing.observed_tiers.push(raw.tier)
+              existing.observed_tiers.sort((a, b) => PROVENANCE_TIER_RANK[a] - PROVENANCE_TIER_RANK[b])
+            }
+            if (PROVENANCE_TIER_RANK[raw.tier] > PROVENANCE_TIER_RANK[existing.tier]) {
+              existing.tier = raw.tier
+              existing.tier_label = PROVENANCE_TIER_LABELS[raw.tier]
+              existing.compliance_proof = raw.tier === "executed"
+              existing.evidence_ref = raw.evidence_ref
+              if (raw.receipt_sha256) existing.receipt_sha256 = raw.receipt_sha256
+              else delete existing.receipt_sha256
+              if (raw.label) existing.label = raw.label
+            }
+          }
+        }
+        return Array.from(byTuple.values())
+      }
+
+      function verifyPolicyProvenanceOffline(rawInput, knownPolicyShas, verifiedReceiptsBySha) {
+        const failures = []
+        let rawEntries = []
+        if (rawInput === undefined || rawInput === null) {
+          rawEntries = []
+        } else if (Array.isArray(rawInput)) {
+          rawEntries = rawInput
+        } else if (typeof rawInput === "object") {
+          if (rawInput.schema !== undefined && rawInput.schema !== POLICY_PROVENANCE_SCHEMA) {
+            failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: "schema", message: `Unsupported provenance schema "${String(rawInput.schema)}"` })
+          }
+          if (Array.isArray(rawInput.entries)) rawEntries = rawInput.entries
+          else failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: "entries", message: "Provenance container missing entries array" })
+        } else {
+          failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: "provenance", message: "Policy provenance must be an array or object" })
+        }
+
+        const valid = []
+        for (let i = 0; i < rawEntries.length; i += 1) {
+          const item = rawEntries[i]
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: `entry[${i}]`, message: "Provenance entry must be an object" })
+            continue
+          }
+          const policyId = typeof item.policy_id === "string" ? item.policy_id.trim() : ""
+          const policySha = typeof item.policy_sha256 === "string" ? item.policy_sha256 : ""
+          const tier = typeof item.tier === "string" ? item.tier : ""
+          const evidenceRef = typeof item.evidence_ref === "string" ? item.evidence_ref.trim() : ""
+          if (!policyId) {
+            failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: `entry[${i}]`, message: "Missing policy_id" })
+            continue
+          }
+          if (!Object.hasOwn(PROVENANCE_TIER_RANK, tier)) {
+            failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: policyId, message: `Unsupported tier "${tier}"` })
+            continue
+          }
+          if (!HEX_64.test(policySha)) {
+            failures.push({ code: tier === "executed" ? PROVENANCE_UNVERIFIED_EXECUTION : PROVENANCE_INVALID_ENTRY, policy_id: policyId, message: "Malformed policy_sha256" })
+            continue
+          }
+          if (!evidenceRef) {
+            failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: policyId, message: "Missing evidence_ref" })
+            continue
+          }
+          if (tier !== "executed") {
+            if (item.compliance_proof === true) {
+              failures.push({ code: PROVENANCE_UNVERIFIED_EXECUTION, policy_id: policyId, message: `Policy "${policyId}" tier "${tier}" cannot claim compliance_proof=true` })
+              continue
+            }
+            if (item.compliance_proof !== false) {
+              failures.push({ code: PROVENANCE_INVALID_ENTRY, policy_id: policyId, message: `Policy "${policyId}" tier "${tier}" must set compliance_proof=false` })
+              continue
+            }
+            valid.push({ policy_id: policyId, policy_sha256: policySha, tier, compliance_proof: false, evidence_ref: evidenceRef, label: item.label })
+            continue
+          }
+          if (item.compliance_proof !== true) {
+            failures.push({ code: PROVENANCE_UNVERIFIED_EXECUTION, policy_id: policyId, message: `Policy "${policyId}" tier "executed" must set compliance_proof=true` })
+            continue
+          }
+          const receiptSha = item.receipt_sha256
+          if (!HEX_64.test(String(receiptSha ?? ""))) {
+            failures.push({ code: PROVENANCE_UNVERIFIED_EXECUTION, policy_id: policyId, message: `Policy "${policyId}" claimed tier "executed" without valid receipt_sha256` })
+            continue
+          }
+          if (!knownPolicyShas.has(policySha)) {
+            failures.push({ code: PROVENANCE_UNVERIFIED_EXECUTION, policy_id: policyId, message: `Policy "${policyId}" policy_sha256 does not match any verified DPIR-v1 policy artifact` })
+            continue
+          }
+          const recs = verifiedReceiptsBySha.get(receiptSha) ?? []
+          const bound = recs.find((r) => r.policy_sha256 === policySha && (r.policy_ids.size === 0 || r.policy_ids.has(policyId)))
+          if (!bound) {
+            failures.push({ code: PROVENANCE_UNVERIFIED_EXECUTION, policy_id: policyId, message: `Policy "${policyId}" lacks matching verified execution receipt for receipt_sha256 ${String(receiptSha).slice(0, 12)}` })
+            continue
+          }
+          valid.push({ policy_id: policyId, policy_sha256: policySha, tier: "executed", compliance_proof: true, evidence_ref: evidenceRef, receipt_sha256: receiptSha, label: item.label })
+        }
+        return { verified: failures.length === 0, entries: deduplicatePolicyProvenanceOffline(valid), failures }
+      }
+
+      async function verifyEpistemicOffline(artifact, sharedSources, knownPolicyShas, verifiedReceiptsBySha, creds, bundleTenantId) {
+        const container = artifact && artifact.epistemic && !Array.isArray(artifact.assertions) ? artifact.epistemic : (artifact ?? {})
+        if (container.schema !== undefined && container.schema !== EPISTEMIC_SCHEMA) {
+          return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: "Unsupported epistemic schema" }
+        }
+        const sourceMap = new Map()
+        for (const s of [...sharedSources, ...(artifact?.sources ?? []), ...(container.sources ?? [])]) {
+          if (s && typeof s.source_id === "string") sourceMap.set(s.source_id, s)
+        }
+        for (const [id, src] of sourceMap.entries()) {
+          if (typeof src.text === "string" && HEX_64.test(String(src.sha256 ?? ""))) {
+            const actual = await sha256Hex(src.text)
+            if (actual !== src.sha256) return { ok: false, code: "PROOF_EPISTEMIC_STALE", message: `Source "${id}" SHA-256 mismatch` }
+          } else if (src.json !== undefined && HEX_64.test(String(src.sha256 ?? ""))) {
+            const actual = await sha256Hex(canonical(src.json))
+            if (actual !== src.sha256) return { ok: false, code: "PROOF_EPISTEMIC_STALE", message: `JSON source "${id}" SHA-256 mismatch` }
+          }
+        }
+        const assertions = Array.isArray(container.assertions) ? container.assertions : []
+        if (assertions.length === 0) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: "Epistemic artifact has zero assertions" }
+
+        const citeValMap = new Map()
+        const citeTextMap = new Map()
+
+        for (const a of assertions) {
+          const cites = Array.isArray(a?.citations) ? a.citations : []
+          if (cites.length === 0) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Assertion "${a?.id}" has no citations` }
+          const assertionGroundedNums = []
+
+          for (const c of cites) {
+            if (c.kind === "utf8_span") {
+              const src = sourceMap.get(c.source_id)
+              if (!src || typeof src.text !== "string") return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Missing text source "${c.source_id}"` }
+              const srcSha = await sha256Hex(src.text)
+              if (c.source_sha256 !== srcSha) return { ok: false, code: "PROOF_EPISTEMIC_STALE", message: `Citation "${c.id}" source_sha256 mismatch` }
+              let excerpt
+              if ((c.offset_unit ?? "utf8_bytes") === "utf8_bytes") {
+                const bytes = enc.encode(src.text)
+                if (!Number.isInteger(c.start) || !Number.isInteger(c.end) || c.start < 0 || c.end <= c.start || c.end > bytes.length) {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Citation "${c.id}" UTF-8 byte offsets out of bounds` }
+                }
+                try {
+                  excerpt = dec.decode(bytes.subarray(c.start, c.end))
+                } catch {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Citation "${c.id}" slices invalid UTF-8 boundary` }
+                }
+              } else {
+                if (!Number.isInteger(c.start) || !Number.isInteger(c.end) || c.start < 0 || c.end <= c.start || c.end > src.text.length) {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Citation "${c.id}" span offsets out of bounds` }
+                }
+                excerpt = src.text.slice(c.start, c.end)
+              }
+              const exSha = await sha256Hex(excerpt)
+              if (exSha !== c.excerpt_sha256) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Citation "${c.id}" excerpt_sha256 mismatch` }
+              citeTextMap.set(c.id, excerpt)
+              for (const tok of extractNumericTokensOffline(excerpt)) {
+                assertionGroundedNums.push(tok.rational)
+              }
+            } else if (c.kind === "json_pointer") {
+              const src = sourceMap.get(c.source_id)
+              if (!src || src.json === undefined) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Missing JSON source "${c.source_id}"` }
+              const srcSha = await sha256Hex(canonical(src.json))
+              if (c.source_sha256 !== srcSha) return { ok: false, code: "PROOF_EPISTEMIC_STALE", message: `Citation "${c.id}" source_sha256 mismatch` }
+              const resolved = resolveJsonPointer(src.json, c.pointer)
+              if (!resolved.ok) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: resolved.message }
+              const valSha = await sha256Hex(canonical(resolved.value))
+              if (valSha !== c.value_sha256) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Citation "${c.id}" value_sha256 mismatch` }
+              const r = parseRat(resolved.value)
+              if (r) { citeValMap.set(c.id, r); assertionGroundedNums.push(r) }
+              else if (typeof resolved.value === "string") {
+                for (const tok of extractNumericTokensOffline(resolved.value)) assertionGroundedNums.push(tok.rational)
+              }
+            } else if (c.kind === "deterministic_calc") {
+              const inputs = (c.input_citation_ids ?? []).map((id) => citeValMap.get(id))
+              if (inputs.length === 0 || inputs.some((x) => !x)) {
+                return { ok: false, code: "PROOF_EPISTEMIC_ARITHMETIC", message: `Calc "${c.id}" missing grounded numeric operands` }
+              }
+              if ((c.formula === "ratio" || c.formula === "pct_delta") && inputs.length < 2) {
+                return { ok: false, code: "PROOF_EPISTEMIC_ARITHMETIC", message: `Calc "${c.id}" formula "${c.formula}" requires at least 2 operands` }
+              }
+              let computed
+              try {
+                if (c.formula === "sum") computed = inputs.reduce(ratAdd)
+                else if (c.formula === "diff") computed = inputs.reduce(ratSub)
+                else if (c.formula === "product") computed = inputs.reduce(ratMul)
+                else if (c.formula === "min") computed = inputs.reduce((x, y) => (ratCmp(y, x) < 0 ? y : x))
+                else if (c.formula === "max") computed = inputs.reduce((x, y) => (ratCmp(y, x) > 0 ? y : x))
+                else if (c.formula === "ratio") computed = ratDiv(inputs[0], inputs[1])
+                else if (c.formula === "pct_delta") computed = ratMul(ratDiv(ratSub(inputs[1], inputs[0]), inputs[0]), makeRat(100n, 1n))
+                else return { ok: false, code: "PROOF_EPISTEMIC_ARITHMETIC", message: `Unsupported calc formula "${c.formula}"` }
+              } catch (err) {
+                return { ok: false, code: "PROOF_EPISTEMIC_ARITHMETIC", message: `Calc "${c.id}" arithmetic error: ${err instanceof Error ? err.message : String(err)}` }
+              }
+              const stated = parseRat(c.stated_value)
+              if (!stated || !ratEq(computed, stated)) {
+                return { ok: false, code: "PROOF_EPISTEMIC_ARITHMETIC", message: `Calc "${c.id}" stated_value mismatch` }
+              }
+              citeValMap.set(c.id, computed)
+              assertionGroundedNums.push(computed)
+            } else if (c.kind === "signed_human_fact") {
+              const src = sourceMap.get(c.source_id)
+              if (!src) return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Missing human fact source "${c.source_id}"` }
+              const payload = src.fact_value !== undefined
+                ? (typeof src.fact_value === "string" ? src.fact_value : canonical(src.fact_value))
+                : String(src.text ?? "")
+              if (await sha256Hex(payload) !== c.fact_sha256) {
+                return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Signed human fact "${c.id}" digest mismatch` }
+              }
+              if (src.signed_statement) {
+                const resolvedCred = creds?.get(src.signed_statement.signer_id)
+                if (!resolvedCred) {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Signed human fact "${c.id}" signer not enrolled` }
+                }
+                const sigRes = await verifyStatement(src.signed_statement, resolvedCred, bundleTenantId)
+                if (!sigRes.ok) {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Signed human fact "${c.id}" signature invalid` }
+                }
+                const sBody = src.signed_statement.body && typeof src.signed_statement.body === "object" ? src.signed_statement.body : {}
+                const hasHash = sBody.fact_sha256 !== undefined
+                const hasKi = sBody.knowledge_item_id !== undefined
+                if ((!hasHash && !hasKi) || (hasHash && sBody.fact_sha256 !== c.fact_sha256) || (hasKi && sBody.knowledge_item_id !== c.knowledge_item_id)) {
+                  return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Signed human fact "${c.id}" statement binding mismatch` }
+                }
+              }
+              for (const tok of extractNumericTokensOffline(payload)) assertionGroundedNums.push(tok.rational)
+            } else {
+              return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Unknown citation kind "${c.kind}"` }
+            }
+          }
+
+          // Check ALL numeric/currency/percent/bps quantities mentioned in assertion text are grounded
+          for (const tok of extractNumericTokensOffline(String(a.text ?? ""))) {
+            if (!assertionGroundedNums.some((g) => ratEq(g, tok.rational))) {
+              return { ok: false, code: "PROOF_EPISTEMIC_UNGROUNDED", message: `Ungrounded numeric token "${tok.raw}" in assertion "${a.id}"` }
+            }
+          }
+        }
+        const embeddedProv = container.policy_provenance ?? (artifact !== container ? artifact?.policy_provenance : undefined)
+        if (embeddedProv !== undefined && embeddedProv !== null) {
+          const provRes = verifyPolicyProvenanceOffline(embeddedProv, knownPolicyShas, verifiedReceiptsBySha)
+          if (!provRes.verified) {
+            return { ok: false, code: provRes.failures[0].code, message: provRes.failures[0].message, provenanceEntries: provRes.entries }
+          }
+          return { ok: true, provenanceEntries: provRes.entries }
+        }
+        return { ok: true, provenanceEntries: [] }
+      }
+
+      async function verifyStatement(stmt, resolved, expectedTenantId, expectedDomain) {
+        if (!stmt || typeof stmt !== "object" || stmt.v !== 2) return { ok: false, code: "PROOF_STATEMENT_INVALID", message: "Expected SignedStatementV2" }
+        if (!DOMAIN_V2_RE.test(String(stmt.domain))) return { ok: false, code: "PROOF_STATEMENT_INVALID", message: "Invalid domain" }
+        if (expectedDomain && stmt.domain !== expectedDomain) return { ok: false, code: "PROOF_STATEMENT_DOMAIN_MISMATCH", message: "Domain mismatch" }
+        if (expectedTenantId && stmt.tenant_id !== expectedTenantId) return { ok: false, code: "PROOF_STATEMENT_TENANT_MISMATCH", message: "Tenant mismatch" }
+        if (stmt.alg !== resolved.cred.alg) return { ok: false, code: "PROOF_STATEMENT_ALG_MISMATCH", message: "Algorithm mismatch" }
+        if (typeof stmt.signature !== "string" || !SIG_64_RE.test(stmt.signature)) return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "Invalid signature encoding" }
+        const sigBytes = fromBase64Url(stmt.signature)
+        const signable = { v: 2, domain: stmt.domain, tenant_id: stmt.tenant_id, statement_id: stmt.statement_id, signer_id: stmt.signer_id, alg: stmt.alg, body: stmt.body }
+        const signingBytes = enc.encode(`${signable.domain}\n${canonical(signable)}`)
+
+        if (stmt.alg === "ed25519") {
+          const valid = await window.crypto.subtle.verify("Ed25519", resolved.cryptoKey, sigBytes, signingBytes)
+          return valid ? { ok: true, alg: "ed25519", signCount: null } : { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: `Ed25519 signature invalid on ${stmt.statement_id}` }
+        }
+        if (stmt.alg === "webcrypto-es256") {
+          const valid = await window.crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, resolved.cryptoKey, sigBytes, signingBytes)
+          return valid ? { ok: true, alg: "webcrypto-es256", signCount: null } : { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: `WebCrypto ES256 signature invalid on ${stmt.statement_id}` }
+        }
+        if (stmt.alg === "webauthn-es256") {
+          const proof = stmt.auth_proof
+          if (!proof || proof.scheme !== "webauthn-es256") return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "Missing WebAuthn auth_proof" }
+          try {
+            const { origin, rpId } = parseOrigin(resolved.cred.webauthn_origin)
+            if (proof.origin !== origin || proof.credential_id !== resolved.cred.webauthn_credential_id) {
+              return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "WebAuthn origin/credential mismatch" }
+            }
+            const nonceBytes = fromBase64Url(proof.nonce)
+            const expectedChallenge = toBase64Url(await sha256Bytes(concatBytes(enc.encode(PASSKEY_CHALLENGE_DOMAIN), new Uint8Array([nonceBytes.length]), nonceBytes, signingBytes)))
+            const authData = fromBase64Url(proof.authenticator_data)
+            if (authData.length !== 37) return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "Invalid authenticatorData" }
+            const flags = authData[32]
+            if ((flags & 0x05) !== 0x05 || (flags & ~0x1d) !== 0 || ((flags & 0x10) !== 0 && (flags & 0x08) === 0)) {
+              return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "Invalid UP/UV flags" }
+            }
+            if (!bytesEqual(authData.subarray(0, 32), await sha256Bytes(rpId))) {
+              return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "RP ID hash mismatch" }
+            }
+            const signCount = (((authData[33] << 24) >>> 0) + (authData[34] << 16) + (authData[35] << 8) + authData[36]) >>> 0
+            const clientBytes = fromBase64Url(proof.client_data_json)
+            const cd = JSON.parse(dec.decode(clientBytes))
+            if (cd.type !== "webauthn.get" || cd.origin !== origin || cd.challenge !== expectedChallenge) {
+              return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "WebAuthn clientData mismatch" }
+            }
+            const assertionBytes = concatBytes(authData, await sha256Bytes(clientBytes))
+            const valid = await window.crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, resolved.cryptoKey, sigBytes, assertionBytes)
+            return valid ? { ok: true, alg: "webauthn-es256", signCount } : { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: `WebAuthn ES256 signature invalid on ${stmt.statement_id}` }
+          } catch (err) {
+            return { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: err instanceof Error ? err.message : String(err) }
+          }
+        }
+        return { ok: false, code: "PROOF_STATEMENT_INVALID", message: "Unsupported algorithm" }
+      }
+
+      async function verifyProofBundle(input) {
+        let bundle = null
+        if (typeof input === "string") { try { bundle = JSON.parse(input) } catch { bundle = null } }
+        else if (input && typeof input === "object" && !Array.isArray(input)) bundle = input
+
+        const invariants = []
+        const failures = []
+        function inv(id, name) {
+          const rec = { id, name, ok: true, checked: 0, failures: [] }
+          invariants.push(rec)
+          return {
+            pass() { rec.checked += 1 },
+            fail(code, target, message) {
+              rec.checked += 1
+              rec.ok = false
+              rec.failures.push({ code, target, message })
+              failures.push({ invariant: id, code, target, message })
+            },
+          }
+        }
+
+        const inv1 = inv("INV_1_BUNDLE_INTEGRITY", "Bundle Schema, Canonical SHA-256 & Exporter Signature")
+        if (!bundle || bundle.schema !== PROOF_BUNDLE_SCHEMA || !UUID_RE.test(String(bundle.tenant_id)) || !bundle.correlation_id) {
+          inv1.fail("PROOF_BUNDLE_SCHEMA_INVALID", "bundle", "Invalid dayton.proof-bundle.v1 bundle")
+          return { schema: PROOF_BUNDLE_SCHEMA, ok: false, bundle_id: null, tenant_id: null, correlation_id: null, invariants, failures, summary: { passed: 0, failed: 1, total: 8 } }
+        }
+        const { bundle_sha256: _d, bundle_signature: _s, ...bodyOnly } = bundle
+        const actualBundleSha = await sha256Hex(canonical(bodyOnly))
+        if (actualBundleSha !== bundle.bundle_sha256) inv1.fail("PROOF_BUNDLE_DIGEST_MISMATCH", "bundle_sha256", "Bundle SHA-256 mismatch")
+        else inv1.pass()
+
+        const inv2 = inv("INV_2_SIGNER_KEY_BINDINGS", "Signer Credential SPKI Fingerprints & Key Types")
+        const creds = new Map()
+        for (const c of bundle.signer_credentials ?? []) {
+          try {
+            const der = pemToSpkiDer(c.public_key_pem)
+            const actualSha = await sha256Hex(der)
+            if (actualSha !== c.public_key_sha256) {
+              inv2.fail("PROOF_CREDENTIAL_DIGEST_MISMATCH", String(c.signer_id), "SPKI SHA-256 mismatch")
+              continue
+            }
+            if (creds.has(c.signer_id)) {
+              inv2.fail("PROOF_CREDENTIAL_INVALID", String(c.signer_id), "Duplicate signer_id in signer_credentials")
+              continue
+            }
+            const algo = c.alg === "ed25519" ? { name: "Ed25519" } : { name: "ECDSA", namedCurve: "P-256" }
+            const cryptoKey = await window.crypto.subtle.importKey("spki", der, algo, false, ["verify"])
+            creds.set(c.signer_id, { cred: c, cryptoKey })
+            inv2.pass()
+          } catch (err) {
+            inv2.fail("PROOF_CREDENTIAL_INVALID", String(c?.signer_id ?? "unknown"), err instanceof Error ? err.message : String(err))
+          }
+        }
+        if (creds.size === 0 && (bundle.signer_credentials ?? []).length === 0) inv2.fail("PROOF_CREDENTIAL_INVALID", "signer_credentials", "No credentials")
+
+        if (bundle.bundle_signature) {
+          const resolved = creds.get(bundle.bundle_signature.signer_id)
+          if (!resolved) inv1.fail("PROOF_BUNDLE_SIGNATURE_INVALID", "bundle_signature", "Exporter signer not enrolled")
+          else {
+            const r = await verifyStatement(bundle.bundle_signature, resolved, bundle.tenant_id, PROOF_BUNDLE_SIGN_DOMAIN)
+            if (!r.ok || bundle.bundle_signature.body?.bundle_sha256 !== bundle.bundle_sha256) inv1.fail("PROOF_BUNDLE_SIGNATURE_INVALID", "bundle_signature", r.message ?? "Bundle signature invalid")
+            else inv1.pass()
+          }
+        }
+
+        const inv3 = inv("INV_3_SIGNED_STATEMENTS", "Cryptographic Signatures (Ed25519, Passkey ES256, WebCrypto ES256)")
+        const verifiedReceiptIds = new Set()
+        const verifiedReceiptsById = new Map()
+        const verifiedReceiptsBySha = new Map()
+        const passkeyCounts = new Map()
+        async function checkStmt(target, stmt) {
+          const resolved = creds.get(stmt?.signer_id)
+          if (!resolved) { inv3.fail("PROOF_SIGNER_NOT_ENROLLED", target, "Signer not enrolled"); return false }
+          let r
+          if (stmt?.v === 1) {
+            const { signature, ...rest } = stmt
+            const valid = await window.crypto.subtle.verify("Ed25519", resolved.cryptoKey, fromBase64Url(signature), enc.encode(`${LEGACY_V1_EVENT_DOMAIN}${canonical(rest)}`))
+            r = valid ? { ok: true, alg: "ed25519", signCount: null } : { ok: false, code: "PROOF_STATEMENT_SIGNATURE_INVALID", message: "Invalid V1 signature" }
+          } else {
+            r = await verifyStatement(stmt, resolved, bundle.tenant_id)
+          }
+          if (!r.ok) { inv3.fail(r.code, target, r.message); return false }
+          if (r.alg === "webauthn-es256" && typeof r.signCount === "number") {
+            const prev = passkeyCounts.get(stmt.signer_id)
+            if (prev !== undefined && !((prev === 0 && r.signCount === 0) || r.signCount > prev)) {
+              inv3.fail("PROOF_PASSKEY_COUNTER_REGRESSION", target, "Passkey counter regression")
+              return false
+            }
+            passkeyCounts.set(stmt.signer_id, r.signCount)
+          }
+          inv3.pass()
+          return true
+        }
+        for (const ev of bundle.events ?? []) await checkStmt(`event:${ev.event_id}`, ev.envelope ?? ev)
+        for (const rc of bundle.receipts ?? []) {
+          const ok = await checkStmt(`receipt:${rc.receipt_id}`, rc.signed_statement)
+          const actualHash = await sha256Hex(canonical(rc.signed_statement))
+          if (actualHash !== rc.receipt_sha256) inv3.fail("PROOF_RECEIPT_DIGEST_MISMATCH", `receipt:${rc.receipt_id}`, "Receipt SHA-256 mismatch")
+          else if (ok) {
+            verifiedReceiptIds.add(rc.receipt_id)
+            verifiedReceiptsById.set(rc.receipt_id, rc)
+            const sBody = rc.signed_statement?.body ?? null
+            const boundSha = sBody?.policy_sha256 ?? sBody?.ir_sha256
+            if (typeof boundSha === "string" && HEX_64.test(boundSha)) {
+              const ids = new Set()
+              for (const cand of [sBody?.policy_id, sBody?.program_key, sBody?.rule_id]) {
+                if (typeof cand === "string" && cand.trim()) ids.add(cand.trim())
+              }
+              const list = verifiedReceiptsBySha.get(rc.receipt_sha256) ?? []
+              list.push({ policy_sha256: boundSha, policy_ids: ids })
+              verifiedReceiptsBySha.set(rc.receipt_sha256, list)
+            }
+            inv3.pass()
+          }
+        }
+        for (const d of bundle.inbox_decisions ?? []) { if (d.signed_statement) await checkStmt(`inbox:${d.inbox_id}`, d.signed_statement) }
+
+        const inv4 = inv("INV_4_AUDIT_CHAIN_CONTINUITY", "Audit Hash-Chain Continuity & Preimage Recomputation")
+        const chain = bundle.audit_chain ?? []
+        if (!chain.length) inv4.fail("PROOF_AUDIT_CHAIN_BROKEN", "audit_chain", "Empty audit_chain")
+        for (let i = 0; i < chain.length; i++) {
+          const row = chain[i]
+          const seq = Number(row.seq)
+          if (i === 0 && seq === 1 && row.prev_hash !== "0".repeat(64)) { inv4.fail("PROOF_AUDIT_CHAIN_BROKEN", `seq:${seq}`, "Genesis prev_hash must be zeros"); continue }
+          if (i === 0 && seq > 1 && row.prev_hash === "0".repeat(64)) { inv4.fail("PROOF_AUDIT_CHAIN_BROKEN", `seq:${seq}`, "Non-genesis entry cannot use zero prev_hash"); continue }
+          if (i > 0) {
+            if (seq !== Number(chain[i - 1].seq) + 1) { inv4.fail("PROOF_AUDIT_SEQ_GAP", `seq:${seq}`, "Sequence gap"); continue }
+            if (row.prev_hash !== chain[i - 1].entry_hash) { inv4.fail("PROOF_AUDIT_CHAIN_BROKEN", `seq:${seq}`, "Broken prev_hash link"); continue }
+          }
+          const actual = await sha256Hex(`${row.prev_hash}\n${seq}\n${row.action}\n${row.subject}\n${row.payload_sha256}`)
+          if (actual !== row.entry_hash) inv4.fail("PROOF_AUDIT_HASH_MISMATCH", `seq:${seq}`, "entry_hash mismatch")
+          else inv4.pass()
+        }
+
+        // Precompute verified DPIR-v1 artifact digests so INV_5 epistemic provenance & INV_7 share one ground truth
+        const preVerifiedIrSet = new Set()
+        for (const art of bundle.policy_ir_artifacts ?? []) {
+          if (
+            art && art.ir_version === "dpir-v1" &&
+            art.program && typeof art.program === "object" &&
+            art.static_proof?.totality === "verified" &&
+            art.static_proof?.taint_noninterference === "verified" &&
+            HEX_64.test(String(art.ir_sha256)) &&
+            await sha256Hex(canonical(art.program)) === art.ir_sha256
+          ) {
+            preVerifiedIrSet.add(art.ir_sha256)
+          }
+        }
+
+        const allVerifiedProvenance = []
+        const inv5 = inv("INV_5_EPISTEMIC_GROUNDING", "Zero-Hallucination Epistemic Proof Grounding (dayton.epistemic.v1)")
+        const bb = bundle.blackboard ?? []
+        const sharedSources = bb.filter((r) => r.kind === "evidence" && r.body).map((r) =>
+          typeof r.body.text === "string"
+            ? { source_id: r.body.source_id ?? r.entry_id, text: r.body.text, sha256: r.body.text_sha256 ?? r.source_hash }
+            : { source_id: r.body.source_id ?? r.entry_id, json: r.body, sha256: r.source_hash }
+        )
+        for (const item of bundle.epistemic_artifacts ?? []) {
+          const r = await verifyEpistemicOffline(item.artifact ?? item, sharedSources, preVerifiedIrSet, verifiedReceiptsBySha, creds, bundle.tenant_id)
+          if (r.provenanceEntries?.length) allVerifiedProvenance.push(...r.provenanceEntries)
+          if (!r.ok) inv5.fail(r.code, `epistemic:${item.id}`, r.message); else inv5.pass()
+        }
+        for (const row of bb) {
+          if (row.epistemic_proof) {
+            const r = await verifyEpistemicOffline(row.epistemic_proof, sharedSources, preVerifiedIrSet, verifiedReceiptsBySha, creds, bundle.tenant_id)
+            if (r.provenanceEntries?.length) allVerifiedProvenance.push(...r.provenanceEntries)
+            if (!r.ok) inv5.fail(r.code, `blackboard:${row.entry_id}`, r.message); else inv5.pass()
+          }
+        }
+        for (const d of bundle.inbox_decisions ?? []) {
+          if (d.artifact?.epistemic) {
+            const r = await verifyEpistemicOffline(d.artifact.epistemic, sharedSources, preVerifiedIrSet, verifiedReceiptsBySha, creds, bundle.tenant_id)
+            if (r.provenanceEntries?.length) allVerifiedProvenance.push(...r.provenanceEntries)
+            if (!r.ok) inv5.fail(r.code, `inbox:${d.inbox_id}`, r.message); else inv5.pass()
+          }
+        }
+
+        const inv6 = inv("INV_6_OBJECTION_CLEARANCE", "Hard Objection Clearance & Outbox Non-Override Gate")
+        const objById = new Map()
+        for (const row of bb) {
+          if (row?.kind === "objection" && typeof row?.entry_id === "string") objById.set(row.entry_id, row)
+        }
+        const resById = new Map()
+        for (const r of bundle.objection_resolutions ?? []) {
+          const receipt = r?.receipt_id ? verifiedReceiptsById.get(r.receipt_id) : null
+          const obj = objById.get(r?.objection_id)
+          const sBody = receipt?.signed_statement?.body ?? null
+          if (!verifiedReceiptIds.has(r.receipt_id) || !receipt) {
+            inv6.fail("PROOF_OBJECTION_RESOLUTION_INVALID", `objection:${r.objection_id}`, "Unverified resolution receipt")
+          } else if (
+            (r.domain_id && receipt.domain_id && r.domain_id !== receipt.domain_id) ||
+            (obj?.domain_id && r.domain_id && obj.domain_id !== r.domain_id) ||
+            (obj?.domain_id && receipt.domain_id && obj.domain_id !== receipt.domain_id) ||
+            (typeof sBody?.objection_id === "string" && sBody.objection_id !== r.objection_id) ||
+            (typeof sBody?.correlation_id === "string" && sBody.correlation_id !== bundle.correlation_id)
+          ) {
+            inv6.fail("PROOF_OBJECTION_RESOLUTION_INVALID", `objection:${r.objection_id}`, "Resolution receipt domain or objection binding mismatch")
+          } else {
+            resById.set(r.objection_id, r)
+            inv6.pass()
+          }
+        }
+        const openObjs = bb.filter((r) => r.kind === "objection" && r.body?.blocking !== false && !resById.has(r.entry_id))
+        const released = (bundle.outbox_effects ?? []).filter((e) => e.status === "released" || e.status === "delivered")
+        if (released.length > 0 && openObjs.length > 0) {
+          for (const o of openObjs) inv6.fail("PROOF_OPEN_OBJECTION_UNRESOLVED", `objection:${o.entry_id}`, "Outbox released with unresolved blocking objection")
+        } else inv6.pass()
+
+        const inv7 = inv("INV_7_POLICY_IR_AND_BINDINGS", "DPIR-v1 Policy IR Content-Addressing & Parameter Digests")
+        const irSet = new Set()
+        for (const art of bundle.policy_ir_artifacts ?? []) {
+          if (art.ir_version !== "dpir-v1" || art.static_proof?.totality !== "verified" || art.static_proof?.taint_noninterference !== "verified") {
+            inv7.fail("PROOF_POLICY_UNVERIFIED", String(art.program_key), "Missing verified DPIR-v1 static proof"); continue
+          }
+          if (await sha256Hex(canonical(art.program)) !== art.ir_sha256) inv7.fail("PROOF_POLICY_IR_DIGEST_MISMATCH", String(art.program_key), "ir_sha256 mismatch")
+          else { irSet.add(art.ir_sha256); inv7.pass() }
+        }
+        for (const b of bundle.policy_param_bindings ?? []) {
+          if (await sha256Hex(canonical(b.params)) !== b.params_sha256) inv7.fail("PROOF_POLICY_PARAMS_DIGEST_MISMATCH", String(b.binding_id), "params_sha256 mismatch")
+          else inv7.pass()
+        }
+        const hasBundleProv = bundle.policy_provenance !== undefined && bundle.policy_provenance !== null
+        const bundleProvArr = Array.isArray(bundle.policy_provenance) ? bundle.policy_provenance : []
+        if (hasBundleProv && (!Array.isArray(bundle.policy_provenance) || bundleProvArr.length > 0)) {
+          const provRes = verifyPolicyProvenanceOffline(bundle.policy_provenance, irSet, verifiedReceiptsBySha)
+          for (const f of provRes.failures) inv7.fail(f.code, `policy_provenance:${f.policy_id}`, f.message)
+          for (const e of provRes.entries) { allVerifiedProvenance.push(e); inv7.pass() }
+        }
+        if (!(bundle.policy_ir_artifacts?.length) && !(bundle.policy_param_bindings?.length) && !bundleProvArr.length && (!hasBundleProv || Array.isArray(bundle.policy_provenance))) {
+          inv7.pass()
+        }
+
+        const inv8 = inv("INV_8_ARTIFACT_AND_OUTBOX_DIGESTS", "Inbox Artifacts, Blackboard & Outbox/Delivery Digests")
+        for (const d of bundle.inbox_decisions ?? []) {
+          if (await sha256Hex(canonical(d.artifact ?? {})) !== d.artifact_sha256) inv8.fail("PROOF_INBOX_ARTIFACT_MISMATCH", `inbox:${d.inbox_id}`, "artifact_sha256 mismatch")
+          else inv8.pass()
+        }
+        for (const r of bb) {
+          if (r.kind === "evidence" && typeof r.body?.text === "string" && await sha256Hex(r.body.text) !== (r.body.text_sha256 ?? r.source_hash)) {
+            inv8.fail("PROOF_BLACKBOARD_HASH_MISMATCH", `blackboard:${r.entry_id}`, "Evidence text SHA-256 mismatch")
+          } else if (r.kind === "evidence" && r.body && typeof r.body === "object" && typeof r.body.text !== "string" && await sha256Hex(canonical(r.body)) !== r.source_hash) {
+            inv8.fail("PROOF_BLACKBOARD_HASH_MISMATCH", `blackboard:${r.entry_id}`, "Structured evidence JSON SHA-256 mismatch")
+          } else inv8.pass()
+        }
+        for (const e of bundle.outbox_effects ?? []) {
+          if (await sha256Hex(canonical(e.payload ?? {})) !== e.payload_sha256) inv8.fail("PROOF_OUTBOX_PAYLOAD_MISMATCH", `outbox:${e.outbox_id}`, "payload_sha256 mismatch")
+          else inv8.pass()
+          for (const del of e.deliveries ?? []) {
+            if (await sha256Hex(canonical(del.receipt ?? {})) !== del.receipt_sha256) inv8.fail("PROOF_DELIVERY_RECEIPT_MISMATCH", `delivery:${del.delivery_id}`, "receipt_sha256 mismatch")
+            else inv8.pass()
+          }
+        }
+
+        const dedupedProvenance = deduplicatePolicyProvenanceOffline(allVerifiedProvenance)
+        const provFailures = failures.filter((f) => f.code === PROVENANCE_UNVERIFIED_EXECUTION || f.code === PROVENANCE_INVALID_ENTRY)
+        const passed = invariants.filter((x) => x.ok).length
+        return {
+          schema: PROOF_BUNDLE_SCHEMA,
+          ok: passed === invariants.length,
+          bundle_id: bundle.bundle_id,
+          tenant_id: bundle.tenant_id,
+          correlation_id: bundle.correlation_id,
+          invariants,
+          failures,
+          policy_provenance: {
+            schema: POLICY_PROVENANCE_SCHEMA,
+            verified: provFailures.length === 0,
+            blocked: provFailures.length > 0,
+            entries: dedupedProvenance,
+            counts_by_tier: {
+              retrieved: dedupedProvenance.filter((e) => e.tier === "retrieved").length,
+              reference: dedupedProvenance.filter((e) => e.tier === "reference").length,
+              executed: dedupedProvenance.filter((e) => e.tier === "executed").length,
+            },
+            failures: provFailures,
+          },
+          summary: { passed, failed: invariants.length - passed, total: invariants.length },
+        }
+      }
+
+      function scanForRawSecretsOffline(value, pathLabel, findings, depth = 0) {
+        if (depth > 24 || findings.length >= 25) return
+        if (typeof value === "string") {
+          for (const pat of RAW_SECRET_PATTERNS) {
+            if (pat.test(value)) {
+              findings.push({ path: pathLabel, reason: "Detected raw credential or secret token value" })
+              return
+            }
+          }
+          return
+        }
+        if (!value || typeof value !== "object") return
+        if (Array.isArray(value)) {
+          for (let i = 0; i < value.length; i++) scanForRawSecretsOffline(value[i], `${pathLabel}[${i}]`, findings, depth + 1)
+          return
+        }
+        const isSignedStmt = value.v === 2 && typeof value.domain === "string" && typeof value.signature === "string"
+        for (const [key, item] of Object.entries(value)) {
+          if (FORBIDDEN_SECRET_KEYS.has(key.toLowerCase())) {
+            findings.push({ path: `${pathLabel}.${key}`, reason: `Forbidden raw secret field "${key}"` })
+            continue
+          }
+          if (isSignedStmt && (key === "signature" || key === "auth_proof")) continue
+          scanForRawSecretsOffline(item, `${pathLabel}.${key}`, findings, depth + 1)
+        }
+      }
+
+      async function verifyComplianceEvidencePack(input) {
+        let pack = null
+        if (typeof input === "string") { try { pack = JSON.parse(input) } catch { pack = null } }
+        else if (input && typeof input === "object" && !Array.isArray(input)) pack = input
+
+        const invariants = []
+        const failures = []
+        function inv(id, name) {
+          const rec = { id, name, ok: true, checked: 0, failures: [] }
+          invariants.push(rec)
+          return {
+            rec,
+            pass() { rec.checked += 1 },
+            fail(code, target, message) {
+              rec.checked += 1
+              rec.ok = false
+              rec.failures.push({ code, target, message })
+              failures.push({ invariant: id, code, target, message })
+            },
+          }
+        }
+
+        const comp1 = inv("COMP_1_PACK_INTEGRITY", "Compliance Pack Schema, Canonical SHA-256 & Ed25519 Signature")
+        if (!pack || pack.schema !== COMPLIANCE_PACK_SCHEMA || !UUID_RE.test(String(pack.tenant_id)) || !UUID_RE.test(String(pack.pack_id))) {
+          comp1.fail("COMPLIANCE_PACK_SCHEMA_INVALID", "pack", `Expected valid "${COMPLIANCE_PACK_SCHEMA}" pack`)
+          return {
+            schema: COMPLIANCE_PACK_SCHEMA,
+            ok: false,
+            pack_id: pack?.pack_id ?? null,
+            tenant_id: pack?.tenant_id ?? null,
+            chain_head_hash: pack?.chain_head_hash ?? null,
+            entry_count: 0,
+            pq_verified: false,
+            pqStatus: "failed",
+            pq_status: "failed",
+            pq_fingerprint: null,
+            invariants,
+            failures,
+            summary: { passed: 0, failed: 1, total: 5 },
+          }
+        }
+
+        const { pack_sha256: _ps, pack_signature: _psig, pq_witness: _ppqw, ...packBody } = pack
+        if (typeof pack.pack_sha256 !== "string" || !HEX_64.test(pack.pack_sha256)) {
+          comp1.fail("COMPLIANCE_PACK_DIGEST_MISMATCH", "pack_sha256", "Missing or invalid pack_sha256")
+        } else {
+          const computedPackSha = await sha256Hex(canonical(packBody))
+          if (computedPackSha !== pack.pack_sha256) comp1.fail("COMPLIANCE_PACK_DIGEST_MISMATCH", "pack_sha256", "Compliance pack SHA-256 mismatch")
+          else comp1.pass()
+        }
+
+        const comp2 = inv("COMP_2_SIGNER_KEY_BINDINGS", "Signer Credential SPKI Fingerprints & Key Types")
+        const creds = new Map()
+        const rawCreds = Array.isArray(pack.signer_credentials) ? pack.signer_credentials : []
+        if (rawCreds.length === 0) comp2.fail("COMPLIANCE_CREDENTIAL_INVALID", "signer_credentials", "Compliance pack contains no enrolled signer credentials")
+        for (const c of rawCreds) {
+          try {
+            const der = pemToSpkiDer(c.public_key_pem)
+            const actualSha = await sha256Hex(der)
+            if (actualSha !== c.public_key_sha256) {
+              comp2.fail("PROOF_CREDENTIAL_DIGEST_MISMATCH", String(c.signer_id), "SPKI SHA-256 mismatch")
+              continue
+            }
+            if (creds.has(c.signer_id)) {
+              comp2.fail("COMPLIANCE_CREDENTIAL_INVALID", String(c.signer_id), "Duplicate signer_id in signer_credentials")
+              continue
+            }
+            const algo = c.alg === "ed25519" ? { name: "Ed25519" } : { name: "ECDSA", namedCurve: "P-256" }
+            const cryptoKey = await window.crypto.subtle.importKey("spki", der, algo, false, ["verify"])
+            creds.set(c.signer_id, { cred: c, cryptoKey })
+            comp2.pass()
+          } catch (err) {
+            comp2.fail("COMPLIANCE_CREDENTIAL_INVALID", String(c?.signer_id ?? "unknown"), err instanceof Error ? err.message : String(err))
+          }
+        }
+
+        if (!pack.pack_signature) {
+          comp1.fail("COMPLIANCE_PACK_SIGNATURE_MISSING", "pack_signature", "Compliance evidence pack is missing required Ed25519 pack_signature")
+        } else {
+          const sigStmt = pack.pack_signature
+          const resolved = creds.get(sigStmt?.signer_id)
+          if (!resolved) {
+            comp1.fail("COMPLIANCE_PACK_SIGNATURE_INVALID", "pack_signature", "Pack exporter signer not enrolled")
+          } else if (resolved.cred.alg !== "ed25519" || sigStmt?.alg !== "ed25519") {
+            comp1.fail("COMPLIANCE_PACK_SIGNATURE_INVALID", "pack_signature", "Compliance pack signature must use Ed25519")
+          } else {
+            const r = await verifyStatement(sigStmt, resolved, pack.tenant_id, COMPLIANCE_PACK_SIGN_DOMAIN)
+            const bodyOk =
+              sigStmt?.body?.schema === COMPLIANCE_PACK_SCHEMA &&
+              sigStmt?.body?.pack_id === pack.pack_id &&
+              sigStmt?.body?.pack_sha256 === pack.pack_sha256 &&
+              sigStmt?.body?.chain_head_hash === pack.chain_head_hash &&
+              sigStmt?.body?.entry_count === (Array.isArray(pack.entries) ? pack.entries.length : -1) &&
+              (
+                !(pack.pq_required === true || sigStmt?.body?.pq_required !== undefined || sigStmt?.body?.pq_fingerprint !== undefined) ||
+                (sigStmt?.body?.pq_required === true && sigStmt?.body?.pq_fingerprint === pack.pq_fingerprint)
+              )
+            if (!r.ok || !bodyOk) comp1.fail("COMPLIANCE_PACK_SIGNATURE_INVALID", "pack_signature", r.ok ? "Pack signature body mismatch" : (r.message ?? "Invalid pack signature"))
+            else comp1.pass()
+          }
+        }
+
+        const comp3 = inv("COMP_3_HASH_CHAIN_CONTINUITY", "Evidence Hash-Chain Continuity & Preimage Recomputation")
+        const entries = Array.isArray(pack.entries) ? pack.entries : null
+        if (!entries) {
+          comp3.fail("COMPLIANCE_CHAIN_INVALID", "entries", "Compliance pack entries must be an array")
+        } else {
+          let expectedPrev = COMPLIANCE_GENESIS_HASH
+          for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i]
+            const target = `entry:seq:${String(entry?.seq ?? i + 1)}`
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+              comp3.fail("COMPLIANCE_CHAIN_INVALID", target, "Compliance entry must be an object")
+              continue
+            }
+            const expectedSeq = i + 1
+            if (entry.seq !== expectedSeq) comp3.fail("COMPLIANCE_CHAIN_SEQ_GAP", target, `Expected seq ${expectedSeq}, got ${String(entry.seq)}`)
+            if (!COMPLIANCE_KIND_SET.has(entry.kind)) comp3.fail("COMPLIANCE_ENTRY_KIND_INVALID", target, `Unsupported kind "${String(entry.kind)}"`)
+            if (!HEX_64.test(String(entry.prev_hash)) || entry.prev_hash !== expectedPrev) comp3.fail("COMPLIANCE_CHAIN_BROKEN", target, `Broken prev_hash link at seq ${expectedSeq}`)
+            if (!HEX_64.test(String(entry.payload_sha256))) {
+              comp3.fail("COMPLIANCE_PAYLOAD_DIGEST_MISMATCH", target, "Missing or invalid payload_sha256")
+            } else {
+              const computedPay = await sha256Hex(canonical(entry.payload ?? {}))
+              if (computedPay !== entry.payload_sha256) comp3.fail("COMPLIANCE_PAYLOAD_DIGEST_MISMATCH", target, `Payload SHA-256 mismatch at seq ${expectedSeq}`)
+            }
+            if (!HEX_64.test(String(entry.entry_hash))) {
+              comp3.fail("COMPLIANCE_ENTRY_HASH_MISMATCH", target, "Missing or invalid entry_hash")
+              expectedPrev = COMPLIANCE_GENESIS_HASH
+            } else {
+              const { entry_hash: _eh, ...signableEntry } = entry
+              const computedEntryHash = await sha256Hex(canonical(signableEntry))
+              if (computedEntryHash !== entry.entry_hash) comp3.fail("COMPLIANCE_ENTRY_HASH_MISMATCH", target, `Entry hash mismatch at seq ${expectedSeq}`)
+              else if (entry.prev_hash === expectedPrev && entry.seq === expectedSeq) comp3.pass()
+              expectedPrev = entry.entry_hash
+            }
+          }
+          const expectedHead = entries.length > 0 ? entries[entries.length - 1]?.entry_hash : COMPLIANCE_GENESIS_HASH
+          if (typeof pack.chain_head_hash !== "string" || !HEX_64.test(pack.chain_head_hash) || pack.chain_head_hash !== expectedHead) {
+            comp3.fail("COMPLIANCE_CHAIN_HEAD_MISMATCH", "chain_head_hash", "chain_head_hash does not match final entry_hash")
+          } else {
+            comp3.pass()
+          }
+        }
+
+        const comp4 = inv("COMP_4_ZERO_RAW_SECRETS", "Zero-Knowledge Privacy Shield (Zero Raw Secrets Across All Entries)")
+        const entryList = entries ?? []
+        for (let i = 0; i < entryList.length; i++) {
+          const entry = entryList[i]
+          const target = `entry:seq:${String(entry?.seq ?? i + 1)}`
+          const found = []
+          scanForRawSecretsOffline(entry, target, found)
+          if (found.length > 0) {
+            for (const f of found) comp4.fail("COMPLIANCE_RAW_SECRET_LEAKED", f.path, f.reason)
+          } else if (entry?.kind === "privacy_egress") {
+            const p = entry.payload ?? {}
+            if (!Number.isInteger(p.masked_count) || p.masked_count < 0 || !Number.isInteger(p.blocked_secret_count) || p.blocked_secret_count < 0) {
+              comp4.fail("COMPLIANCE_PRIVACY_RECEIPT_INVALID", target, "Invalid privacy_egress counts")
+            } else {
+              comp4.pass()
+            }
+          } else {
+            comp4.pass()
+          }
+        }
+        if (entryList.length === 0) comp4.pass()
+
+        const comp5 = inv("COMP_5_CRYPTOGRAPHIC_ATTESTATIONS", "Passkey Signatures, White-Hat Closures, Ontology Provenance & Kernel Audit Chain")
+        const passkeyCounts = new Map()
+        let attCount = 0
+        for (let i = 0; i < entryList.length; i++) {
+          const entry = entryList[i]
+          const target = `entry:seq:${String(entry?.seq ?? i + 1)}`
+          const p = entry?.payload ?? {}
+          if (entry?.kind === "passkey_approval") {
+            attCount += 1
+            const stmt = p.signed_statement
+            const resolved = creds.get(stmt?.signer_id)
+            if (!stmt || !resolved) { comp5.fail("COMPLIANCE_PASSKEY_SIGNER_NOT_ENROLLED", target, "Passkey signer not enrolled"); continue }
+            if (stmt.alg !== "webauthn-es256" || resolved.cred.alg !== "webauthn-es256") { comp5.fail("COMPLIANCE_PASSKEY_ALG_INVALID", target, "Expected webauthn-es256"); continue }
+            const r = await verifyStatement(stmt, resolved, pack.tenant_id)
+            if (!r.ok) { comp5.fail(r.code ?? "COMPLIANCE_PASSKEY_SIGNATURE_INVALID", target, r.message ?? "Invalid passkey signature"); continue }
+            if (typeof r.signCount === "number") {
+              const init = Number(resolved.cred.webauthn_initial_sign_count ?? 0)
+              const prev = passkeyCounts.get(stmt.signer_id)
+              if (r.signCount < init || (prev !== undefined && !((prev === 0 && r.signCount === 0) || r.signCount > prev))) {
+                comp5.fail("COMPLIANCE_PASSKEY_COUNTER_REGRESSION", target, "Passkey sign_count regressed")
+                continue
+              }
+              passkeyCounts.set(stmt.signer_id, r.signCount)
+            }
+            comp5.pass()
+          } else if (entry?.kind === "cyber_closure") {
+            attCount += 1
+            let ok = true
+            if (p.signed_statement) {
+              const resolved = creds.get(p.signed_statement?.signer_id)
+              if (!resolved) { comp5.fail("COMPLIANCE_CYBER_SIGNER_NOT_ENROLLED", target, "Cyber signer not enrolled"); ok = false }
+              else {
+                const r = await verifyStatement(p.signed_statement, resolved, pack.tenant_id)
+                if (!r.ok) { comp5.fail(r.code ?? "COMPLIANCE_CYBER_SIGNATURE_INVALID", target, r.message ?? "Invalid cyber closure signature"); ok = false }
+              }
+            }
+            if (p.certificate_sha256 !== undefined && !HEX_64.test(String(p.certificate_sha256))) { comp5.fail("COMPLIANCE_CYBER_DIGEST_INVALID", target, "Invalid certificate_sha256"); ok = false }
+            if (p.posture_sha256 !== undefined && !HEX_64.test(String(p.posture_sha256))) { comp5.fail("COMPLIANCE_CYBER_DIGEST_INVALID", target, "Invalid posture_sha256"); ok = false }
+            if (ok) comp5.pass()
+          } else if (entry?.kind === "ontology_provenance") {
+            attCount += 1
+            const validSource = HEX_64.test(String(p.source_sha256))
+            const validProv = p.provenance_hash === undefined || HEX_64.test(String(p.provenance_hash))
+            const validSpan = (p.byte_start === undefined && p.byte_end === undefined) || (Number.isInteger(p.byte_start) && Number.isInteger(p.byte_end) && p.byte_start >= 0 && p.byte_end >= p.byte_start)
+            if (!validSource || !validProv || !validSpan) comp5.fail("COMPLIANCE_ONTOLOGY_PROVENANCE_INVALID", target, "Invalid ontology provenance entry")
+            else comp5.pass()
+          } else if (entry?.kind === "governance_audit") {
+            attCount += 1
+            const seq = Number(p.audit_seq)
+            if (!Number.isSafeInteger(seq) || seq < 1 || typeof p.action !== "string" || !p.action || typeof p.subject !== "string" || !p.subject || !HEX_64.test(String(p.payload_sha256)) || !HEX_64.test(String(p.audit_prev_hash)) || !HEX_64.test(String(p.audit_entry_hash))) {
+              comp5.fail("COMPLIANCE_AUDIT_CHAIN_INVALID", target, "Malformed governance_audit entry")
+            } else {
+              const computedAudit = await sha256Hex(`${p.audit_prev_hash}\n${seq}\n${p.action}\n${p.subject}\n${p.payload_sha256}`)
+              if (computedAudit !== p.audit_entry_hash) comp5.fail("COMPLIANCE_AUDIT_CHAIN_HASH_MISMATCH", target, `Embedded audit_chain hash mismatch at seq ${seq}`)
+              else comp5.pass()
+            }
+          } else if (entry?.kind === "policy_comparison") {
+            attCount += 1
+            const conflictCount = Number(p.conflict_count)
+            if (typeof p.comparison_id !== "string" || !p.comparison_id || typeof p.doc_a_title !== "string" || !p.doc_a_title || typeof p.doc_b_title !== "string" || !p.doc_b_title || !Number.isInteger(conflictCount) || conflictCount < 0 || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_POLICY_COMPARISON_INVALID", target, "Malformed policy_comparison entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "tenant_sop") {
+            attCount += 1
+            if (typeof p.sop_id !== "string" || !p.sop_id || typeof p.domain_id !== "string" || !p.domain_id || !["active", "draft", "archived"].includes(String(p.status ?? "")) || typeof p.requires_passkey !== "boolean" || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_TENANT_SOP_INVALID", target, "Malformed tenant_sop entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "bec_readiness_check") {
+            attCount += 1
+            const riskScore = Number(p.score ?? p.risk_score)
+            const validRisk = ["critical", "high", "elevated", "medium", "low", "clear"].includes(String(p.risk_level ?? ""))
+            const domainClean = typeof p.suspected_domain === "string" && p.suspected_domain.length > 0 && !/[@\s]/u.test(p.suspected_domain)
+            if (typeof p.check_id !== "string" || !p.check_id || !domainClean || !validRisk || !Number.isInteger(riskScore) || riskScore < 0 || riskScore > 100 || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_BEC_READINESS_INVALID", target, "Malformed bec_readiness_check entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "roe_scope_signed") {
+            attCount += 1
+            let ok = true
+            const domainCount = Number(p.approved_domain_count)
+            if (typeof p.authorization_id !== "string" || !p.authorization_id || !Number.isInteger(domainCount) || domainCount < 0 || typeof p.signer_id !== "string" || !p.signer_id || typeof p.valid_until !== "string" || !p.valid_until || !HEX_64.test(String(p.statement_sha256))) {
+              comp5.fail("COMPLIANCE_ROE_SCOPE_INVALID", target, "Malformed roe_scope_signed entry")
+              ok = false
+            }
+            if (p.signed_statement) {
+              const stmt = p.signed_statement
+              const resolved = creds.get(stmt?.signer_id)
+              if (!resolved) { comp5.fail("COMPLIANCE_ROE_SCOPE_SIGNER_NOT_ENROLLED", target, "ROE scope signer not enrolled"); ok = false }
+              else {
+                const r = await verifyStatement(stmt, resolved, pack.tenant_id)
+                if (!r.ok) { comp5.fail(r.code ?? "COMPLIANCE_ROE_SCOPE_SIGNATURE_INVALID", target, r.message ?? "Invalid ROE scope signature"); ok = false }
+                else if (r.alg === "webauthn-es256" && typeof r.signCount === "number") {
+                  const init = Number(resolved.cred.webauthn_initial_sign_count ?? 0)
+                  const prev = passkeyCounts.get(stmt.signer_id)
+                  if (r.signCount < init || (prev !== undefined && !((prev === 0 && r.signCount === 0) || r.signCount > prev))) {
+                    comp5.fail("COMPLIANCE_PASSKEY_COUNTER_REGRESSION", target, "Passkey sign_count regressed")
+                    ok = false
+                  } else {
+                    passkeyCounts.set(stmt.signer_id, r.signCount)
+                  }
+                }
+              }
+            }
+            if (ok) comp5.pass()
+          } else if (entry?.kind === "tabletop_drill") {
+            attCount += 1
+            const score = Number(p.readiness_score)
+            const passed = Number(p.controls_passed)
+            const total = Number(p.controls_total)
+            const gaps = Number(p.gap_count)
+            const validGrade = ["A", "B", "C", "D", "F"].includes(String(p.grade ?? ""))
+            if (typeof p.drill_id !== "string" || !p.drill_id || typeof p.scenario_id !== "string" || !p.scenario_id || !Number.isInteger(score) || score < 0 || score > 100 || !validGrade || !Number.isInteger(passed) || passed < 0 || !Number.isInteger(total) || total < 0 || passed > total || !Number.isInteger(gaps) || gaps < 0 || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_TABLETOP_DRILL_INVALID", target, "Malformed tabletop_drill entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "connector_delivery") {
+            attCount += 1
+            const masked = Number(p.masked_count)
+            const blocked = Number(p.blocked_secret_count)
+            if (typeof p.delivery_id !== "string" || !p.delivery_id || typeof p.slug !== "string" || !/^[a-z][a-z0-9-]{1,63}$/u.test(p.slug) || !["webhook", "manual_test"].includes(String(p.source_kind ?? "")) || typeof p.verified_signature !== "boolean" || !["accepted", "rejected", "failed"].includes(String(p.status ?? "")) || !Number.isInteger(masked) || masked < 0 || !Number.isInteger(blocked) || blocked < 0 || !HEX_64.test(String(p.payload_sha256))) {
+              comp5.fail("COMPLIANCE_CONNECTOR_DELIVERY_INVALID", target, "Malformed connector_delivery entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "research_brief") {
+            attCount += 1
+            const extCount = Number(p.external_source_count)
+            const intCount = Number(p.internal_citation_count)
+            const masked = Number(p.egress_masked_count ?? 0)
+            const blocked = Number(p.egress_blocked_secret_count ?? 0)
+            if (typeof p.brief_id !== "string" || !p.brief_id || typeof p.domain_id !== "string" || !p.domain_id || !["exa_live", "vault_synthesis"].includes(String(p.provider_mode ?? "")) || typeof p.query_scrubbed !== "string" || !p.query_scrubbed.trim() || !Number.isInteger(extCount) || extCount < 0 || !Number.isInteger(intCount) || intCount < 0 || !Number.isInteger(masked) || masked < 0 || !Number.isInteger(blocked) || blocked < 0 || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_RESEARCH_BRIEF_INVALID", target, "Malformed research_brief entry")
+            } else {
+              comp5.pass()
+            }
+          } else if (entry?.kind === "questionnaire_pack") {
+            attCount += 1
+            const totalQ = Number(p.total_questions)
+            const verifiedQ = Number(p.verified_count)
+            const partialQ = Number(p.partial_count)
+            const gapQ = Number(p.gap_count)
+            const readinessPct = Number(p.readiness_pct)
+            if (typeof p.questionnaire_id !== "string" || !p.questionnaire_id || typeof p.domain_id !== "string" || !p.domain_id || !["draft", "reviewed", "exported"].includes(String(p.status ?? "")) || !Number.isInteger(totalQ) || totalQ < 0 || !Number.isInteger(verifiedQ) || verifiedQ < 0 || !Number.isInteger(partialQ) || partialQ < 0 || !Number.isInteger(gapQ) || gapQ < 0 || !Number.isInteger(readinessPct) || readinessPct < 0 || readinessPct > 100 || !HEX_64.test(String(p.content_sha256))) {
+              comp5.fail("COMPLIANCE_QUESTIONNAIRE_PACK_INVALID", target, "Malformed questionnaire_pack entry")
+            } else {
+              comp5.pass()
+            }
+          }
+        }
+        if (attCount === 0) comp5.pass()
+
+        const sigBodyDeclaresPq = Boolean(
+          pack.pack_signature?.body?.pq_required !== undefined ||
+          pack.pack_signature?.body?.pq_fingerprint !== undefined,
+        )
+        const shouldVerifyPq = Boolean(
+          pack.pq_required !== undefined ||
+          pack.pq_fingerprint !== undefined ||
+          pack.pq_public_keys !== undefined ||
+          pack.pq_witness !== undefined ||
+          sigBodyDeclaresPq,
+        )
+        let pqVerified = false
+        let pqStatus = "not_present"
+        let pqNotice = null
+        let pqFingerprint = null
+        if (shouldVerifyPq) {
+          const comp6 = inv("COMP_6_POST_QUANTUM_TRIPLE_WITNESS", "Post-Quantum Triple-Witness Co-Signature (Ed25519 || ML-DSA-87 || SLH-DSA)")
+          pqStatus = "failed"
+          if (pack.pq_required !== true || typeof pack.pq_fingerprint !== "string" || !pack.pq_public_keys || typeof pack.pq_public_keys !== "object" || Array.isArray(pack.pq_public_keys)) {
+            comp6.fail("COMPLIANCE_PQ_MANIFEST_UNBOUND", "pq_public_keys", "Compliance manifest must bind pq_required: true, pq_fingerprint, and pq_public_keys.")
+          } else if (!pack.pq_witness || typeof pack.pq_witness !== "object" || Array.isArray(pack.pq_witness)) {
+            comp6.fail("COMPLIANCE_PQ_WITNESS_MISSING", "pq_witness", "Post-quantum Triple-Witness co-signature is required by the signed manifest but was stripped or is missing.")
+          } else {
+            const pqKeyCheck = await verifyPqPublicKeysWebCrypto(pack.pq_public_keys)
+            if (!pqKeyCheck.ok || !pqKeyCheck.fingerprint) {
+              comp6.fail(pqKeyCheck.code === "PQ_FINGERPRINT_MISMATCH" ? "COMPLIANCE_PQ_FINGERPRINT_MISMATCH" : "COMPLIANCE_PQ_KEYS_INVALID", "pq_public_keys", pqKeyCheck.message ?? "Invalid PQ public keys.")
+            } else if (pack.pq_fingerprint !== pqKeyCheck.fingerprint) {
+              comp6.fail("COMPLIANCE_PQ_FINGERPRINT_MISMATCH", "pq_fingerprint", "Declared pq_fingerprint disagrees with recomputed DER SPKI dual-hash fingerprint.")
+            } else if (pack.pq_witness.scheme !== "triple-witness-v1" && pack.pq_witness.scheme !== "triple-witness-256s-v1") {
+              comp6.fail("COMPLIANCE_PQ_WITNESS_INVALID", "pq_witness.scheme", `Unsupported PQ witness scheme "${String(pack.pq_witness.scheme)}".`)
+            } else if (pack.pq_witness.domain !== COMPLIANCE_PACK_PQ_DOMAIN) {
+              comp6.fail("COMPLIANCE_PQ_WITNESS_INVALID", "pq_witness.domain", `Unexpected PQ witness domain "${String(pack.pq_witness.domain)}".`)
+            } else if (pack.pq_witness.keyFingerprint !== undefined && pack.pq_witness.keyFingerprint !== pqKeyCheck.fingerprint) {
+              comp6.fail("COMPLIANCE_PQ_FINGERPRINT_MISMATCH", "pq_witness.keyFingerprint", "pq_witness.keyFingerprint disagrees with manifest pq_fingerprint.")
+            } else {
+              pqFingerprint = pqKeyCheck.fingerprint
+              const signingBytes = buildCompliancePackPqSigningBytes(pack)
+              const expectedDual = await dualHash(signingBytes)
+              const is256s = pack.pq_witness.scheme === "triple-witness-256s-v1"
+              const slhSlot = is256s ? "slh_dsa_shake_256s" : "slh_dsa_shake_256f"
+              const sigs = pack.pq_witness.signatures
+              if (pack.pq_witness.digest?.sha256 !== expectedDual.sha256 || pack.pq_witness.digest?.sha3_256 !== expectedDual.sha3_256) {
+                comp6.fail("COMPLIANCE_PQ_DIGEST_MISMATCH", "pq_witness.digest", "pq_witness SHA-256 / SHA3-256 digest does not match compliance manifest preimage.")
+              } else if (
+                !sigs || typeof sigs !== "object" || Array.isArray(sigs) ||
+                !validatePqSignatureBlobWebCrypto(sigs.ed25519, "ed25519") ||
+                !validatePqSignatureBlobWebCrypto(sigs.ml_dsa_87, "ml_dsa_87") ||
+                !validatePqSignatureBlobWebCrypto(sigs[slhSlot], slhSlot)
+              ) {
+                comp6.fail("COMPLIANCE_PQ_SIGNATURE_MALFORMED", "pq_witness.signatures", "pq_witness contains malformed, wrong-length, zeroed, all-same-byte, or degenerate signature bytes.")
+              } else {
+                pqVerified = false
+                pqStatus = "requires_native_cli_verifier"
+                pqNotice = PQ_REQUIRES_NATIVE_CLI_NOTICE
+                comp6.rec.status = "requires_native_cli_verifier"
+                comp6.pass()
+              }
+            }
+          }
+        }
+
+        const countsByKind = {}
+        let totalMasked = 0
+        let totalBlockedSecrets = 0
+        for (const entry of entryList) {
+          const kind = typeof entry?.kind === "string" && entry.kind ? entry.kind : "unknown"
+          countsByKind[kind] = (countsByKind[kind] ?? 0) + 1
+          const ep = entry?.payload ?? {}
+          if (kind === "privacy_egress" || kind === "connector_delivery") {
+            const m = Number(ep.masked_count ?? 0)
+            const b = Number(ep.blocked_secret_count ?? 0)
+            if (Number.isInteger(m) && m > 0) totalMasked += m
+            if (Number.isInteger(b) && b > 0) totalBlockedSecrets += b
+          } else if (kind === "research_brief") {
+            const m = Number(ep.egress_masked_count ?? 0)
+            const b = Number(ep.egress_blocked_secret_count ?? 0)
+            if (Number.isInteger(m) && m > 0) totalMasked += m
+            if (Number.isInteger(b) && b > 0) totalBlockedSecrets += b
+          }
+        }
+        const sigSignerId = typeof pack.pack_signature?.signer_id === "string" ? pack.pack_signature.signer_id : null
+        const resolvedSigCred = sigSignerId ? creds.get(sigSignerId)?.cred : null
+        const frameworks = Array.isArray(pack.frameworks)
+          ? pack.frameworks.filter((f) => typeof f === "string" && f.trim().length > 0).map((f) => f.trim())
+          : []
+
+        const passed = invariants.filter((x) => x.ok).length
+        return {
+          schema: COMPLIANCE_PACK_SCHEMA,
+          ok: passed === invariants.length,
+          pack_id: pack.pack_id,
+          tenant_id: pack.tenant_id,
+          chain_head_hash: pack.chain_head_hash ?? null,
+          entry_count: entryList.length,
+          pq_verified: pqVerified,
+          pqStatus,
+          pq_status: pqStatus,
+          pq_fingerprint: pqFingerprint,
+          ...(pqNotice ? { pqNotice } : {}),
+          certificate: {
+            organization_name: typeof pack.organization?.display_name === "string" ? pack.organization.display_name : null,
+            workspace_slug: typeof pack.organization?.workspace_slug === "string" ? pack.organization.workspace_slug : null,
+            exported_at: typeof pack.exported_at === "string" ? pack.exported_at : null,
+            period_start: typeof pack.period?.start === "string" ? pack.period.start : null,
+            period_end: typeof pack.period?.end === "string" ? pack.period.end : null,
+            frameworks,
+            pack_sha256: typeof pack.pack_sha256 === "string" ? pack.pack_sha256 : null,
+            chain_head_hash: typeof pack.chain_head_hash === "string" ? pack.chain_head_hash : null,
+            signer_id: sigSignerId,
+            signer_alg: typeof pack.pack_signature?.alg === "string" ? pack.pack_signature.alg : null,
+            signer_key_sha256: typeof resolvedSigCred?.public_key_sha256 === "string" ? resolvedSigCred.public_key_sha256 : null,
+            entry_count: entryList.length,
+            counts_by_kind: countsByKind,
+            privacy_totals: {
+              masked_entities: totalMasked,
+              blocked_secrets: totalBlockedSecrets,
+            },
+            verified_at: new Date().toISOString(),
+          },
+          invariants,
+          failures,
+          summary: { passed, failed: invariants.length - passed, total: invariants.length },
+        }
+      }
+
+      const RECEIPT_KIND_LABELS = Object.freeze({
+        privacy_egress: "Privacy Egress",
+        policy_comparison: "Policy Comparisons",
+        tabletop_drill: "Tabletop Drills",
+        connector_delivery: "Connector Deliveries",
+        research_brief: "Research Briefs",
+        questionnaire_pack: "Security Questionnaires",
+        roe_scope_signed: "ROE Scopes",
+        ontology_provenance: "Ontology Provenance",
+        cyber_closure: "Cyber Closures",
+        tenant_sop: "Tenant SOPs",
+        governance_audit: "Governance Audits",
+        routing_decision: "Routing Decisions",
+        passkey_approval: "Passkey Approvals",
+        bec_readiness_check: "BEC Readiness Checks",
+      })
+
+      const INVARIANT_DESCRIPTIONS = Object.freeze({
+        COMP_1_PACK_INTEGRITY: "Verifies canonical JSON schema, pack SHA-256 digest, and Ed25519 exporter signature over the entire bundle.",
+        COMP_2_SIGNER_KEY_BINDINGS: "Checks every enrolled signer public key SPKI DER SHA-256 fingerprint and WebCrypto key import binding.",
+        COMP_3_HASH_CHAIN_CONTINUITY: "Recomputes every sequential entry_hash and prev_hash link from genesis through the final chain head.",
+        COMP_4_ZERO_RAW_SECRETS: "Recursively inspects every entry key and value to prove zero raw credentials, private keys, or unmasked secrets.",
+        COMP_5_CRYPTOGRAPHIC_ATTESTATIONS: "Verifies WebAuthn Passkey signatures, monotonic sign counters, ROE scopes, White-Hat closures, ontology provenance, and receipt digests.",
+        COMP_6_POST_QUANTUM_TRIPLE_WITNESS: "Checks manifest-bound PQ public key OIDs, SHA-256/SHA3-256 dual-hash digests, and anti-strip witness structure in browser; requires Node 24 CLI verifier for FIPS 204/205 ML-DSA-87 & SLH-DSA signature math.",
+        INV_1_BUNDLE_INTEGRITY: "Verifies canonical JSON schema, bundle SHA-256 digest, and exporter signature over the case bundle.",
+        INV_2_SIGNER_KEY_BINDINGS: "Verifies enrolled signer public key SPKI DER SHA-256 fingerprints and WebCrypto key algorithms.",
+        INV_3_SIGNED_STATEMENTS: "Independently verifies Ed25519, WebAuthn Passkey ES256 (UP+UV & sign counter), and device ES256 signatures.",
+        INV_4_AUDIT_CHAIN_CONTINUITY: "Recomputes tamper-evident sequential audit_chain hash links across the full case timeline.",
+        INV_5_EPISTEMIC_GROUNDING: "Verifies UTF-8 source byte spans, JSON pointers, exact rational arithmetic, and policy provenance digests.",
+        INV_6_OBJECTION_CLEARANCE: "Confirms every blocking objection was formally resolved before any external side effect released.",
+        INV_7_POLICY_IR_AND_BINDINGS: "Verifies deterministic policy IR artifact SHA-256 digests and parameter binding hashes.",
+        INV_8_ARTIFACT_AND_OUTBOX_DIGESTS: "Recomputes inbox artifact, outbox payload, and edge delivery receipt SHA-256 digests.",
+        ZK_1_SCHEMA_AND_METADATA: "Verifies selective-disclosure schema, issuer/counterparty header bindings, and Ed25519 SPKI key fingerprint.",
+        ZK_2_SALTED_CLAIM_DIGESTS: "Recomputes every disclosed claim's 128-bit salted SHA-256 digest and confirms membership in blind commitments.",
+        ZK_3_COMMITMENT_ROOT_INTEGRITY: "Recomputes the SHA-256 commitment root over all lexicographically sorted opaque claim digests.",
+        ZK_4_ED25519_SIGNATURE: "Independently verifies the Ed25519 issuer signature over the canonical signed header via WebCrypto.",
+        ZK_5_ZERO_LEAKAGE_HYGIENE: "Confirms zero raw credentials, private keys, or forbidden secret fields appear in disclosed claims.",
+        ZK_6_POST_QUANTUM_TRIPLE_WITNESS: "Checks header-bound PQ public key OIDs, SHA-256/SHA3-256 dual-hash digests, and anti-strip witness structure in browser; requires Node 24 CLI verifier for FIPS 204/205 ML-DSA-87 & SLH-DSA signature math.",
+      })
+
+      function formatUtcTimestamp(iso) {
+        if (typeof iso !== "string" || !iso.trim()) return "—"
+        const ms = Date.parse(iso)
+        if (!Number.isFinite(ms)) return iso
+        return `${new Date(ms).toISOString().replace("T", " ").slice(0, 19)} UTC`
+      }
+
+      function shortInvCode(id) {
+        const m = /^([A-Z]+_\d+)_/u.exec(String(id || ""))
+        return m ? m[1] : String(id || "")
+      }
+
+      function createDossierCell(labelText, valueText, opts = {}) {
+        const cell = document.createElement("div")
+        cell.className = "dossier-cell"
+        const lbl = document.createElement("span")
+        lbl.className = "dossier-label"
+        lbl.textContent = labelText
+        const val = document.createElement("span")
+        val.className = opts.mono ? "dossier-mono" : "dossier-value"
+        if (opts.testId) val.dataset.testid = opts.testId
+        val.textContent = valueText
+        cell.append(lbl, val)
+        if (opts.subText) {
+          const sub = document.createElement("span")
+          sub.className = "dossier-sub"
+          sub.textContent = opts.subText
+          cell.appendChild(sub)
+        }
+        if (Array.isArray(opts.pills) && opts.pills.length > 0) {
+          const pillWrap = document.createElement("div")
+          pillWrap.className = "framework-pills"
+          for (const pText of opts.pills) {
+            const pill = document.createElement("span")
+            pill.className = "framework-pill"
+            pill.textContent = pText
+            pillWrap.appendChild(pill)
+          }
+          cell.appendChild(pillWrap)
+        }
+        return cell
+      }
+
+      function isValidZkSpkiPublicPem(pem) {
+        if (typeof pem !== "string" || !ZK_SPKI_PUBLIC_PEM_RE.test(pem)) return false
+        try {
+          const der = pemToSpkiDer(pem)
+          return der.length >= 32 && der[0] === 0x30
+        } catch {
+          return false
+        }
+      }
+
+      function maskValidatedZkPqPublicKeys(obj) {
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj
+        const pqk = { ...obj }
+        for (const k of PQ_PUBLIC_KEY_PEM_FIELDS) {
+          if (isValidZkSpkiPublicPem(pqk[k])) pqk[k] = ""
+        }
+        return pqk
+      }
+
+      function stripValidatedZkCryptoBlobsForHygiene(
+        bundle,
+        { publicKeyValid = false, signatureValid = false, expectedPqDigestSha256 = null } = {},
+      ) {
+        const copy = { ...bundle }
+        if (publicKeyValid && isValidZkSpkiPublicPem(copy.public_key_spki)) {
+          copy.public_key_spki = ""
+        }
+        if (signatureValid && typeof copy.signature === "string" && SIG_64_RE.test(copy.signature)) {
+          copy.signature = ""
+        }
+        if (copy.pq_public_keys && typeof copy.pq_public_keys === "object" && !Array.isArray(copy.pq_public_keys)) {
+          copy.pq_public_keys = maskValidatedZkPqPublicKeys(copy.pq_public_keys)
+        }
+        if (copy.signed_header && typeof copy.signed_header === "object" && !Array.isArray(copy.signed_header)) {
+          const hdr = { ...copy.signed_header }
+          if (hdr.pq_public_keys && typeof hdr.pq_public_keys === "object" && !Array.isArray(hdr.pq_public_keys)) {
+            hdr.pq_public_keys = maskValidatedZkPqPublicKeys(hdr.pq_public_keys)
+          }
+          copy.signed_header = hdr
+        }
+        if (copy.pq_witness && typeof copy.pq_witness === "object" && !Array.isArray(copy.pq_witness)) {
+          const pqw = { ...copy.pq_witness }
+          const pqDomainValid = isAllowedZkPqDomain(pqw.domain)
+          const pqSchemeValid = pqw.scheme === "triple-witness-v1" || pqw.scheme === "triple-witness-256s-v1"
+          const pqDigestValid =
+            pqw.digest &&
+            typeof pqw.digest === "object" &&
+            !Array.isArray(pqw.digest) &&
+            typeof pqw.digest.sha256 === "string" &&
+            HEX_64.test(pqw.digest.sha256) &&
+            typeof pqw.digest.sha3_256 === "string" &&
+            HEX_64.test(pqw.digest.sha3_256) &&
+            (!expectedPqDigestSha256 || pqw.digest.sha256 === expectedPqDigestSha256)
+          if (
+            pqSchemeValid &&
+            pqDomainValid &&
+            pqDigestValid &&
+            pqw.signatures &&
+            typeof pqw.signatures === "object" &&
+            !Array.isArray(pqw.signatures)
+          ) {
+            const sigs = { ...pqw.signatures }
+            for (const alg of ["ed25519", "ml_dsa_87", "slh_dsa_shake_256f", "slh_dsa_shake_256s"]) {
+              if (validatePqSignatureBlobWebCrypto(sigs[alg], alg)) {
+                sigs[alg] = ""
+              }
+            }
+            pqw.signatures = sigs
+          }
+          copy.pq_witness = pqw
+        }
+        return copy
+      }
+
+      async function verifyZkProofBundle(bundleInput) {
+        let bundle = null
+        if (typeof bundleInput === "string") {
+          try {
+            const p = JSON.parse(bundleInput)
+            if (p && typeof p === "object" && !Array.isArray(p)) bundle = p
+          } catch { bundle = null }
+        } else if (bundleInput && typeof bundleInput === "object" && !Array.isArray(bundleInput)) {
+          bundle = bundleInput
+        }
+
+        const invariants = []
+        const allFailures = []
+        function startInv(id, name) {
+          const rec = { id, name, ok: true, checked: 0, failures: [] }
+          invariants.push(rec)
+          return {
+            rec,
+            pass() { rec.checked += 1 },
+            fail(code, target, message) {
+              rec.checked += 1
+              rec.ok = false
+              rec.failures.push({ code, target, message })
+              allFailures.push({ invariant: id, code, target, message })
+            },
+          }
+        }
+
+        const inv1 = startInv("ZK_1_SCHEMA_AND_METADATA", "Selective-Disclosure Schema, Header Binding & Issuer Key")
+        if (!bundle || bundle.schema !== ZK_PROOF_SCHEMA) {
+          inv1.fail("ZK_SCHEMA_INVALID", "schema", `Expected schema "${ZK_PROOF_SCHEMA}".`)
+          return {
+            schema: ZK_PROOF_SCHEMA,
+            ok: false,
+            verified: false,
+            disclosure_id: bundle?.disclosure_id ?? null,
+            title: null,
+            issued_at: null,
+            issuer_tenant_label: null,
+            counterparty_name: null,
+            issuer_key_id: null,
+            public_key_sha256: null,
+            commitment_root_sha256: null,
+            disclosed_claims: [],
+            disclosed_count: 0,
+            withheld_count: 0,
+            signature_valid: false,
+            pq_verified: false,
+            pqStatus: "failed",
+            pq_status: "failed",
+            pq_fingerprint: null,
+            digests_valid: false,
+            invariants,
+            failures: allFailures,
+            summary: { passed: 0, failed: 1, total: 5 },
+          }
+        }
+
+        if (!UUID_RE.test(String(bundle.disclosure_id ?? ""))) inv1.fail("ZK_METADATA_INVALID", "disclosure_id", "Missing or malformed disclosure_id UUID.")
+        else inv1.pass()
+        if (typeof bundle.issued_at !== "string" || !Number.isFinite(Date.parse(bundle.issued_at))) inv1.fail("ZK_METADATA_INVALID", "issued_at", "Missing or invalid issued_at ISO timestamp.")
+        else inv1.pass()
+        if (typeof bundle.issuer_tenant_label !== "string" || !bundle.issuer_tenant_label.trim()) inv1.fail("ZK_METADATA_INVALID", "issuer_tenant_label", "Missing issuer_tenant_label.")
+        else inv1.pass()
+        if (typeof bundle.counterparty_name !== "string" || !bundle.counterparty_name.trim()) inv1.fail("ZK_METADATA_INVALID", "counterparty_name", "Missing counterparty_name.")
+        else inv1.pass()
+
+        let cryptoKey = null
+        let computedPubSha = null
+        try {
+          const der = pemToSpkiDer(bundle.public_key_spki)
+          computedPubSha = await sha256Hex(der)
+          cryptoKey = await window.crypto.subtle.importKey("spki", der, { name: "Ed25519" }, false, ["verify"])
+          if (bundle.public_key_sha256 && bundle.public_key_sha256 !== computedPubSha) {
+            inv1.fail("ZK_KEY_FINGERPRINT_MISMATCH", "public_key_sha256", "Declared public_key_sha256 does not match public_key_spki DER digest.")
+          } else {
+            inv1.pass()
+          }
+        } catch (err) {
+          inv1.fail("ZK_KEY_INVALID", "public_key_spki", err instanceof Error ? err.message : "Invalid Ed25519 public_key_spki.")
+        }
+
+        const inv2 = startInv("ZK_2_SALTED_CLAIM_DIGESTS", "Salted SHA-256 Claim Digests & Commitment Membership")
+        const rawCommitments = Array.isArray(bundle.commitments) ? bundle.commitments : null
+        const rawDisclosed = Array.isArray(bundle.disclosed_claims) ? bundle.disclosed_claims : null
+        const commitmentDigestSet = new Set()
+        const commitmentDigestList = []
+
+        if (!rawCommitments || rawCommitments.length === 0) {
+          inv2.fail("ZK_COMMITMENTS_EMPTY", "commitments", "Proof bundle must contain at least one commitment digest.")
+        } else {
+          let prev = ""
+          for (let i = 0; i < rawCommitments.length; i += 1) {
+            const entry = rawCommitments[i]
+            const keys = entry && typeof entry === "object" && !Array.isArray(entry) ? Object.keys(entry) : []
+            if (keys.length !== 1 || keys[0] !== "digest" || typeof entry.digest !== "string" || !HEX_64.test(entry.digest)) {
+              inv2.fail("ZK_COMMITMENT_NOT_BLIND", `commitments[${i}]`, "Every commitment must strictly be an opaque { digest } 64-hex object.")
+              continue
+            }
+            if (commitmentDigestSet.has(entry.digest)) {
+              inv2.fail("ZK_COMMITMENT_DUPLICATE", `commitments[${i}]`, "Duplicate digest found inside commitments.")
+              continue
+            }
+            if (prev && prev.localeCompare(entry.digest) > 0) {
+              inv2.fail("ZK_COMMITMENT_ORDER_INVALID", `commitments[${i}]`, "Commitments must be sorted lexicographically by digest.")
+              continue
+            }
+            prev = entry.digest
+            commitmentDigestSet.add(entry.digest)
+            commitmentDigestList.push(entry.digest)
+            inv2.pass()
+          }
+        }
+
+        const verifiedDisclosedClaims = []
+        const seenKeys = new Set()
+        const seenDigests = new Set()
+        if (!rawDisclosed) {
+          inv2.fail("ZK_DISCLOSED_INVALID", "disclosed_claims", "disclosed_claims must be an array.")
+        } else {
+          for (let i = 0; i < rawDisclosed.length; i += 1) {
+            const claim = rawDisclosed[i]
+            const target = `disclosed_claims[${i}]`
+            if (!claim || typeof claim !== "object" || Array.isArray(claim)) {
+              inv2.fail("ZK_CLAIM_MALFORMED", target, "Disclosed claim must be a JSON object.")
+              continue
+            }
+            const key = typeof claim.key === "string" ? claim.key.trim() : ""
+            if (!key || !ZK_CLAIM_KEY_RE.test(key) || ZK_FORBIDDEN_PROTO_KEYS.has(key)) {
+              inv2.fail("ZK_CLAIM_KEY_INVALID", target, `Invalid disclosed claim key "${String(claim.key)}".`)
+              continue
+            }
+            if (seenKeys.has(key)) {
+              inv2.fail("ZK_CLAIM_KEY_DUPLICATE", target, `Duplicate disclosed claim key "${key}".`)
+              continue
+            }
+            seenKeys.add(key)
+
+            try {
+              const saltBytes = fromBase64Url(claim.salt)
+              if (saltBytes.length < 16) {
+                inv2.fail("ZK_CLAIM_SALT_WEAK", target, `Disclosed claim "${key}" salt must be at least 128 bits.`)
+                continue
+              }
+            } catch {
+              inv2.fail("ZK_CLAIM_SALT_INVALID", target, `Disclosed claim "${key}" salt is not valid canonical base64url.`)
+              continue
+            }
+
+            if (typeof claim.digest !== "string" || !HEX_64.test(claim.digest)) {
+              inv2.fail("ZK_CLAIM_DIGEST_INVALID", target, `Disclosed claim "${key}" has malformed SHA-256 digest.`)
+              continue
+            }
+
+            let recomputed
+            try {
+              recomputed = await sha256Hex(`${ZK_CLAIM_DIGEST_PREFIX}${canonical([claim.salt, key, claim.value])}`)
+            } catch {
+              inv2.fail("ZK_CLAIM_VALUE_INVALID", target, `Disclosed claim "${key}" contains a non-JSON-safe value.`)
+              continue
+            }
+
+            if (recomputed !== claim.digest) {
+              inv2.fail("ZK_CLAIM_DIGEST_MISMATCH", `claim:${key}`, `Salted SHA-256 digest mismatch for "${key}".`)
+              continue
+            }
+            if (!commitmentDigestSet.has(recomputed)) {
+              inv2.fail("ZK_CLAIM_NOT_IN_COMMITMENTS", `claim:${key}`, `Disclosed claim "${key}" digest is not committed in commitments.`)
+              continue
+            }
+            if (seenDigests.has(recomputed)) {
+              inv2.fail("ZK_CLAIM_DIGEST_DUPLICATE", `claim:${key}`, `Multiple disclosed claims share digest "${recomputed.slice(0, 12)}".`)
+              continue
+            }
+            seenDigests.add(recomputed)
+            verifiedDisclosedClaims.push({ key, value: claim.value, digest: recomputed })
+            inv2.pass()
+          }
+        }
+
+        const actualDisclosedCount = rawDisclosed ? rawDisclosed.length : 0
+        const actualCommitmentCount = rawCommitments ? rawCommitments.length : 0
+        const actualWithheldCount = Math.max(0, actualCommitmentCount - actualDisclosedCount)
+        if (Number(bundle.disclosed_count) !== actualDisclosedCount) {
+          inv2.fail("ZK_COUNT_MISMATCH", "disclosed_count", "Declared disclosed_count does not match disclosed_claims.length.")
+        }
+        if (Number(bundle.withheld_count) !== actualCommitmentCount - actualDisclosedCount || actualCommitmentCount < actualDisclosedCount) {
+          inv2.fail("ZK_COUNT_MISMATCH", "withheld_count", "Declared withheld_count does not match commitments - disclosed.")
+        }
+
+        const inv3 = startInv("ZK_3_COMMITMENT_ROOT_INTEGRITY", "Commitment Root SHA-256 Integrity")
+        if (typeof bundle.commitment_root_sha256 !== "string" || !HEX_64.test(bundle.commitment_root_sha256)) {
+          inv3.fail("ZK_ROOT_INVALID", "commitment_root_sha256", "Missing or malformed 64-hex commitment_root_sha256.")
+        } else if (commitmentDigestList.length === 0) {
+          inv3.fail("ZK_ROOT_INVALID", "commitment_root_sha256", "Cannot verify commitment root without valid commitments.")
+        } else {
+          const computedRoot = await sha256Hex(`${ZK_COMMITMENT_ROOT_PREFIX}${canonical(commitmentDigestList)}`)
+          if (computedRoot !== bundle.commitment_root_sha256) {
+            inv3.fail("ZK_COMMITMENT_ROOT_MISMATCH", "commitment_root_sha256", "Commitment root SHA-256 mismatch.")
+          } else {
+            inv3.pass()
+          }
+        }
+
+        const inv4 = startInv("ZK_4_ED25519_SIGNATURE", "Ed25519 Issuer Signature over Signed Header")
+        const rawSignedHeader =
+          bundle.signed_header && typeof bundle.signed_header === "object" && !Array.isArray(bundle.signed_header)
+            ? bundle.signed_header
+            : null
+        const headerDeclaresPq = Boolean(
+          rawSignedHeader &&
+          (rawSignedHeader.pq_required !== undefined ||
+            rawSignedHeader.pq_fingerprint !== undefined ||
+            rawSignedHeader.pq_public_keys !== undefined),
+        )
+        const bundleDeclaresPq = Boolean(
+          bundle.pq_required !== undefined ||
+          bundle.pq_fingerprint !== undefined ||
+          bundle.pq_public_keys !== undefined ||
+          bundle.pq_witness !== undefined,
+        )
+        const pqBoundInBundle = headerDeclaresPq || bundleDeclaresPq
+        const expectedHeader = {
+          schema: ZK_PROOF_SCHEMA,
+          disclosure_id: bundle.disclosure_id,
+          commitment_root_sha256: bundle.commitment_root_sha256,
+          issued_at: bundle.issued_at,
+          issuer_tenant_label: bundle.issuer_tenant_label,
+          counterparty_name: bundle.counterparty_name,
+          disclosed_count: bundle.disclosed_count,
+          withheld_count: bundle.withheld_count,
+          ...(pqBoundInBundle
+            ? {
+                pq_required: true,
+                pq_fingerprint: bundle.pq_fingerprint ?? bundle.pq_public_keys?.fingerprint ?? null,
+                pq_public_keys: bundle.pq_public_keys ?? null,
+              }
+            : {}),
+        }
+        let signatureValid = false
+        let headerSigningSha256 = null
+        let headerSigningBytes = null
+        if (bundle.signature_alg && bundle.signature_alg !== "ed25519") {
+          inv4.fail("ZK_SIGNATURE_ALG_INVALID", "signature_alg", `Unsupported signature algorithm "${String(bundle.signature_alg)}".`)
+        } else if (!rawSignedHeader) {
+          inv4.fail("ZK_SIGNED_HEADER_MISSING", "signed_header", "Missing signed_header object.")
+        } else {
+          let headerMatches = false
+          try { headerMatches = canonical(rawSignedHeader) === canonical(expectedHeader) } catch { headerMatches = false }
+          if (!headerMatches) {
+            inv4.fail("ZK_SIGNED_HEADER_MISMATCH", "signed_header", "signed_header does not match top-level proof bundle fields (including PQ key bindings).")
+          } else if (typeof bundle.signature !== "string" || !SIG_64_RE.test(bundle.signature)) {
+            inv4.fail("ZK_SIGNATURE_INVALID", "signature", "Malformed Ed25519 base64url signature.")
+          } else if (!cryptoKey) {
+            inv4.fail("ZK_SIGNATURE_INVALID", "public_key_spki", "Cannot verify Ed25519 signature without a valid public key.")
+          } else {
+            try {
+              const sigBytes = fromBase64Url(bundle.signature)
+              headerSigningBytes = enc.encode(`${ZK_SIGNING_DOMAIN}\n${canonical(expectedHeader)}`)
+              const okSig = await window.crypto.subtle.verify("Ed25519", cryptoKey, sigBytes, headerSigningBytes)
+              if (!okSig) inv4.fail("ZK_SIGNATURE_INVALID", "signature", "Ed25519 signature verification failed.")
+              else {
+                signatureValid = true
+                headerSigningSha256 = await sha256Hex(headerSigningBytes)
+                inv4.pass()
+              }
+            } catch (err) {
+              inv4.fail("ZK_SIGNATURE_INVALID", "signature", err instanceof Error ? err.message : "Ed25519 verification error.")
+            }
+          }
+        }
+
+        const inv5 = startInv("ZK_5_ZERO_LEAKAGE_HYGIENE", "Zero-Leakage & Blind-Commitment Hygiene")
+        let hygieneFailed = false
+        function scanZkKeys(node) {
+          if (!node || typeof node !== "object") return
+          if (Array.isArray(node)) { for (const item of node) scanZkKeys(item); return }
+          for (const [k, v] of Object.entries(node)) {
+            if (FORBIDDEN_SECRET_KEYS.has(k.toLowerCase())) {
+              inv5.fail("ZK_LEAKAGE_SECRET_KEY", `claim:${k}`, `Forbidden secret key "${k}" present in disclosed claims.`)
+              hygieneFailed = true
+            }
+            scanZkKeys(v)
+          }
+        }
+        if (Array.isArray(bundle.disclosed_claims)) {
+          for (const c of bundle.disclosed_claims) {
+            if (c && typeof c === "object") {
+              if (typeof c.key === "string" && FORBIDDEN_SECRET_KEYS.has(c.key.toLowerCase())) {
+                inv5.fail("ZK_LEAKAGE_SECRET_KEY", `claim:${c.key}`, `Forbidden secret key "${c.key}" present in disclosed claims.`)
+                hygieneFailed = true
+              }
+              scanZkKeys(c.value)
+            }
+          }
+        }
+        const bundleNoSpki = canonical(
+          stripValidatedZkCryptoBlobsForHygiene(bundle, {
+            publicKeyValid: Boolean(cryptoKey),
+            signatureValid,
+            expectedPqDigestSha256: headerSigningSha256,
+          }),
+        )
+        for (const pat of RAW_SECRET_PATTERNS) {
+          if (pat.test(bundleNoSpki)) {
+            inv5.fail("ZK_LEAKAGE_SECRET_VALUE", "bundle", "Raw credential or private key pattern detected in proof bundle.")
+            hygieneFailed = true
+            break
+          }
+        }
+        if (!hygieneFailed) inv5.pass()
+
+        let pqVerified = false
+        let pqStatus = "not_present"
+        let pqNotice = null
+        let pqFingerprint = null
+        if (pqBoundInBundle) {
+          const inv6 = startInv("ZK_6_POST_QUANTUM_TRIPLE_WITNESS", "Post-Quantum Triple-Witness Co-Signature (Ed25519 || ML-DSA-87 || SLH-DSA)")
+          pqStatus = "failed"
+          const headerPqKeys =
+            rawSignedHeader?.pq_public_keys && typeof rawSignedHeader.pq_public_keys === "object" && !Array.isArray(rawSignedHeader.pq_public_keys)
+              ? rawSignedHeader.pq_public_keys
+              : null
+          const topPqKeys =
+            bundle.pq_public_keys && typeof bundle.pq_public_keys === "object" && !Array.isArray(bundle.pq_public_keys)
+              ? bundle.pq_public_keys
+              : null
+          if (!bundle.pq_witness || typeof bundle.pq_witness !== "object" || Array.isArray(bundle.pq_witness)) {
+            inv6.fail("ZK_PQ_WITNESS_MISSING", "pq_witness", "Post-quantum Triple-Witness co-signature is required by signed_header but was stripped or is missing.")
+          } else if (!rawSignedHeader || rawSignedHeader.pq_required !== true || !headerPqKeys || typeof rawSignedHeader.pq_fingerprint !== "string") {
+            inv6.fail("ZK_PQ_HEADER_UNBOUND", "signed_header", "signed_header must cryptographically bind pq_required: true, pq_fingerprint, and pq_public_keys.")
+          } else if (!topPqKeys || canonical(headerPqKeys) !== canonical(topPqKeys)) {
+            inv6.fail("ZK_PQ_HEADER_BINDING_MISMATCH", "pq_public_keys", "Top-level pq_public_keys disagrees with signed_header.pq_public_keys.")
+          } else if (bundle.pq_fingerprint !== undefined && bundle.pq_fingerprint !== rawSignedHeader.pq_fingerprint) {
+            inv6.fail("ZK_PQ_HEADER_BINDING_MISMATCH", "pq_fingerprint", "Top-level pq_fingerprint disagrees with signed_header.pq_fingerprint.")
+          } else {
+            const pqKeyCheck = await verifyPqPublicKeysWebCrypto(headerPqKeys)
+            if (!pqKeyCheck.ok || !pqKeyCheck.fingerprint) {
+              inv6.fail(pqKeyCheck.code === "PQ_FINGERPRINT_MISMATCH" ? "ZK_PQ_FINGERPRINT_MISMATCH" : "ZK_PQ_KEYS_INVALID", "pq_public_keys", pqKeyCheck.message ?? "Invalid PQ public key bundle.")
+            } else if (rawSignedHeader.pq_fingerprint !== pqKeyCheck.fingerprint) {
+              inv6.fail("ZK_PQ_FINGERPRINT_MISMATCH", "signed_header.pq_fingerprint", "signed_header.pq_fingerprint does not match recomputed DER SPKI dual-hash fingerprint.")
+            } else if (bundle.pq_witness.scheme !== "triple-witness-v1" && bundle.pq_witness.scheme !== "triple-witness-256s-v1") {
+              inv6.fail("ZK_PQ_SIGNATURE_INVALID", "pq_witness.scheme", `Unsupported PQ witness scheme "${String(bundle.pq_witness.scheme)}".`)
+            } else if (!isAllowedZkPqDomain(bundle.pq_witness.domain)) {
+              inv6.fail("ZK_PQ_SIGNATURE_INVALID", "pq_witness.domain", `Unexpected PQ witness domain "${String(bundle.pq_witness.domain)}".`)
+            } else if (bundle.pq_witness.keyFingerprint !== undefined && bundle.pq_witness.keyFingerprint !== pqKeyCheck.fingerprint) {
+              inv6.fail("ZK_PQ_FINGERPRINT_MISMATCH", "pq_witness.keyFingerprint", "pq_witness.keyFingerprint disagrees with header-bound pq_fingerprint.")
+            } else {
+              pqFingerprint = pqKeyCheck.fingerprint
+              const signingBytes = headerSigningBytes ?? enc.encode(`${ZK_SIGNING_DOMAIN}\n${canonical(rawSignedHeader)}`)
+              const expectedDual = await dualHash(signingBytes)
+              const is256s = bundle.pq_witness.scheme === "triple-witness-256s-v1"
+              const slhSlot = is256s ? "slh_dsa_shake_256s" : "slh_dsa_shake_256f"
+              const sigs = bundle.pq_witness.signatures
+              if (bundle.pq_witness.digest?.sha256 !== expectedDual.sha256 || bundle.pq_witness.digest?.sha3_256 !== expectedDual.sha3_256) {
+                inv6.fail("ZK_PQ_DIGEST_MISMATCH", "pq_witness.digest", "pq_witness SHA-256 / SHA3-256 digest does not match signed_header preimage.")
+              } else if (
+                !sigs || typeof sigs !== "object" || Array.isArray(sigs) ||
+                !validatePqSignatureBlobWebCrypto(sigs.ed25519, "ed25519") ||
+                !validatePqSignatureBlobWebCrypto(sigs.ml_dsa_87, "ml_dsa_87") ||
+                !validatePqSignatureBlobWebCrypto(sigs[slhSlot], slhSlot)
+              ) {
+                inv6.fail("ZK_PQ_SIGNATURE_MALFORMED", "pq_witness.signatures", "pq_witness contains malformed, wrong-length, zeroed, all-same-byte, or degenerate signature bytes.")
+              } else {
+                // Browser WebCrypto NEVER claims pq_verified = true for ML-DSA-87 / SLH-DSA!
+                pqVerified = false
+                pqStatus = "requires_native_cli_verifier"
+                pqNotice = "PQ signatures in this selective-disclosure bundle require a native verifier for the signed header."
+                inv6.rec.status = "requires_native_cli_verifier"
+                inv6.pass()
+              }
+            }
+          }
+        }
+
+        const passedCount = invariants.filter((i) => i.ok).length
+        const failedCount = invariants.length - passedCount
+        const ok = failedCount === 0
+        return {
+          schema: ZK_PROOF_SCHEMA,
+          ok,
+          verified: ok,
+          disclosure_id: typeof bundle.disclosure_id === "string" ? bundle.disclosure_id : null,
+          title: typeof bundle.title === "string" ? bundle.title : null,
+          issued_at: typeof bundle.issued_at === "string" ? bundle.issued_at : null,
+          issuer_tenant_label: typeof bundle.issuer_tenant_label === "string" ? bundle.issuer_tenant_label : null,
+          counterparty_name: typeof bundle.counterparty_name === "string" ? bundle.counterparty_name : null,
+          issuer_key_id: typeof bundle.issuer_key_id === "string" ? bundle.issuer_key_id : null,
+          public_key_sha256: computedPubSha,
+          commitment_root_sha256: typeof bundle.commitment_root_sha256 === "string" ? bundle.commitment_root_sha256 : null,
+          disclosed_claims: ok ? verifiedDisclosedClaims : [],
+          disclosed_count: actualDisclosedCount,
+          withheld_count: actualWithheldCount,
+          signature_valid: signatureValid,
+          pq_verified: pqVerified,
+          pqStatus,
+          pq_status: pqStatus,
+          pq_fingerprint: pqFingerprint,
+          ...(pqNotice ? { pqNotice } : {}),
+          digests_valid: inv2.rec.ok && inv3.rec.ok,
+          invariants,
+          failures: allFailures,
+          summary: { passed: passedCount, failed: failedCount, total: invariants.length },
+        }
+      }
+
+      async function verifyAnyBundle(input) {
+        let parsed = null
+        if (typeof input === "string") { try { parsed = JSON.parse(input) } catch { parsed = null } }
+        else if (input && typeof input === "object" && !Array.isArray(input)) parsed = input
+        if (parsed?.schema === COMPLIANCE_PACK_SCHEMA) {
+          return verifyComplianceEvidencePack(parsed)
+        }
+        if (parsed?.schema === ZK_PROOF_SCHEMA) {
+          return verifyZkProofBundle(parsed)
+        }
+        return verifyProofBundle(parsed ?? input)
+      }
+
+      function renderReport(report) {
+        const certHeader = document.getElementById("cert-header")
+        const certTitle = document.getElementById("cert-title")
+        const certDossier = document.getElementById("cert-dossier")
+        const banner = document.getElementById("status-banner")
+        const label = document.getElementById("status-label")
+        const summary = document.getElementById("status-summary")
+        const meta = document.getElementById("bundle-meta")
+        const zkSection = document.getElementById("zk-claims-section")
+        const zkSub = document.getElementById("zk-claims-sub")
+        const zkList = document.getElementById("zk-claims-list")
+        const zkBlindedBanner = document.getElementById("zk-blinded-banner")
+        const receiptSection = document.getElementById("receipt-breakdown")
+        const receiptSub = document.getElementById("receipt-breakdown-sub")
+        const receiptList = document.getElementById("receipt-breakdown-list")
+        const provSection = document.getElementById("provenance-section")
+        const provList = document.getElementById("provenance-list")
+        const invHeadingRow = document.getElementById("invariants-heading-row")
+        const invSub = document.getElementById("invariants-sub")
+        const invList = document.getElementById("invariant-list")
+        const failList = document.getElementById("failure-codes")
+        const certVerifiedAt = document.getElementById("cert-verified-at")
+
+        const isCompliance = report.schema === COMPLIANCE_PACK_SCHEMA
+        const isZk = report.schema === ZK_PROOF_SCHEMA
+        const cert = isCompliance ? (report.certificate ?? null) : null
+        const pqRequiresCli = report.ok && report.pqStatus === "requires_native_cli_verifier"
+        const pqBanner = document.getElementById("pq-status-banner")
+        const pqBadge = document.getElementById("pq-status-badge")
+        const pqText = document.getElementById("pq-status-text")
+
+        banner.dataset.status = !report.ok ? "fail" : (pqRequiresCli ? "warn" : "pass")
+        banner.dataset.pqStatus = String(report.pqStatus ?? "not_present")
+        if (pqRequiresCli) {
+          label.textContent = isCompliance
+            ? "CLASSICAL VERIFIED · POST-QUANTUM REQUIRES NATIVE CLI VERIFIER"
+            : `CLASSICAL VERIFIED · POST-QUANTUM REQUIRES NATIVE CLI VERIFIER (${report.disclosed_count} Disclosed · ${report.withheld_count} Blinded)`
+        } else if (isCompliance) {
+          label.textContent = report.ok
+            ? "VERIFIED — 5/5 Cryptographic Invariants Passed"
+            : "VERIFICATION FAILED — Tamper or Integrity Error Detected"
+        } else if (isZk) {
+          label.textContent = report.ok
+            ? `VERIFIED — Selective-Disclosure Proof Intact (${report.disclosed_count} Disclosed · ${report.withheld_count} Cryptographically Blinded)`
+            : "VERIFICATION FAILED — Selective-Disclosure Integrity Error Detected"
+        } else {
+          label.textContent = report.ok
+            ? "VERIFIED — All Cryptographic & Epistemic Invariants Intact"
+            : "TAMPERED / FAILED — Verification Blocked"
+        }
+        summary.textContent = pqRequiresCli
+          ? `${report.summary.passed - 1} / ${report.summary.total} classical invariants passed · PQ requires native CLI`
+          : `${report.summary.passed} / ${report.summary.total} invariants passed`
+
+        if (pqBanner) {
+          if (pqRequiresCli) {
+            pqBanner.classList.remove("hidden")
+            pqBanner.dataset.pqStatus = "requires_native_cli_verifier"
+            if (pqBadge) pqBadge.textContent = "POST-QUANTUM: CLI VERIFIER REQUIRED"
+            if (pqText) pqText.textContent = report.pqNotice || PQ_REQUIRES_NATIVE_CLI_NOTICE
+          } else {
+            pqBanner.classList.add("hidden")
+            pqBanner.dataset.pqStatus = String(report.pqStatus ?? "not_present")
+          }
+        }
+
+        if (certHeader) {
+          certHeader.classList.remove("hidden")
+          if (certTitle) {
+            certTitle.textContent = isCompliance
+              ? "Compliance Evidence Pack Verification Certificate"
+              : (isZk
+                ? "Zero-Knowledge Selective-Disclosure Verification Certificate"
+                : "Case Proof Bundle Verification Certificate")
+          }
+        }
+
+        meta.replaceChildren()
+        const metaPairs = isCompliance
+          ? [
+              ["Schema", report.schema],
+              ["Pack", report.pack_id],
+              ["Tenant", report.tenant_id],
+              ["Entries", typeof report.entry_count === "number" ? String(report.entry_count) : null],
+              ["Chain Head", report.chain_head_hash ? `${String(report.chain_head_hash).slice(0, 16)}…` : null],
+            ]
+          : (isZk
+            ? [
+                ["Schema", report.schema],
+                ["Disclosure", report.disclosure_id],
+                ["Issuer", report.issuer_tenant_label],
+                ["Counterparty", report.counterparty_name],
+                ["Root", report.commitment_root_sha256 ? `${String(report.commitment_root_sha256).slice(0, 16)}…` : null],
+              ]
+            : [["Bundle", report.bundle_id], ["Tenant", report.tenant_id], ["Case", report.correlation_id]])
+        for (const [k, v] of metaPairs) {
+          if (!v) continue
+          const span = document.createElement("span")
+          span.textContent = `${k}: ${v}`
+          meta.appendChild(span)
+        }
+
+        if (certDossier) {
+          certDossier.replaceChildren()
+          if (isCompliance && cert) {
+            certDossier.classList.remove("hidden")
+            const workspaceDisplay = cert.organization_name && cert.workspace_slug
+              ? `${cert.organization_name} (${cert.workspace_slug})`
+              : (cert.organization_name || cert.workspace_slug || `Tenant ${String(report.tenant_id || "").slice(0, 8)}`)
+            const entryCountLabel = cert.entry_count === 1 ? "1 sealed receipt entry" : `${cert.entry_count} sealed receipt entries`
+            const privacyTally = `${cert.privacy_totals?.masked_entities ?? 0} masked · ${cert.privacy_totals?.blocked_secrets ?? 0} secrets blocked`
+
+            certDossier.append(
+              createDossierCell("Workspace Scope", workspaceDisplay, {
+                testId: "cert-workspace-scope",
+                pills: cert.frameworks,
+              }),
+              createDossierCell("Exported Timestamp (UTC)", formatUtcTimestamp(cert.exported_at), {
+                testId: "cert-exported-at",
+                subText: entryCountLabel,
+              }),
+              createDossierCell("Ed25519 Signer Key Fingerprint", cert.signer_key_sha256 || "Unverified / missing credential", {
+                mono: Boolean(cert.signer_key_sha256),
+                testId: "cert-signer-fingerprint",
+                subText: cert.signer_id ? `Signer: ${cert.signer_id}${cert.signer_alg ? ` (${cert.signer_alg})` : ""}` : "No pack signature present",
+              }),
+              createDossierCell("Canonical Pack SHA-256", cert.pack_sha256 || "Missing digest", {
+                mono: Boolean(cert.pack_sha256),
+                testId: "cert-pack-sha256",
+              }),
+              createDossierCell("Hash-Chain Head SHA-256", cert.chain_head_hash || "Missing chain head", {
+                mono: Boolean(cert.chain_head_hash),
+                testId: "cert-chain-head",
+              }),
+              createDossierCell("Zero-Knowledge Privacy Tally", privacyTally, {
+                testId: "cert-privacy-tally",
+                subText: report.ok ? "0 raw secrets verified across all entries" : "Inspect failure diagnostics below",
+              }),
+            )
+          } else if (isZk) {
+            certDossier.classList.remove("hidden")
+            certDossier.append(
+              createDossierCell("Issuer Organization", report.issuer_tenant_label || "Unverified Issuer", {
+                testId: "cert-zk-issuer",
+                subText: report.title || "Inter-Company Selective Disclosure",
+              }),
+              createDossierCell("Counterparty Recipient", report.counterparty_name || "Unspecified", {
+                testId: "cert-zk-counterparty",
+                subText: `Issued ${formatUtcTimestamp(report.issued_at)}`,
+              }),
+              createDossierCell("Ed25519 Issuer Key Fingerprint", report.public_key_sha256 || "Unverified key", {
+                mono: Boolean(report.public_key_sha256),
+                testId: "cert-zk-key-fingerprint",
+                subText: report.issuer_key_id ? `Key ID: ${report.issuer_key_id} (ed25519)` : "Ed25519 SPKI",
+              }),
+              createDossierCell("Commitment Root SHA-256", report.commitment_root_sha256 || "Missing root", {
+                mono: Boolean(report.commitment_root_sha256),
+                testId: "cert-zk-commitment-root",
+              }),
+              createDossierCell("Verified Disclosed Claims", String(report.disclosed_count ?? 0), {
+                testId: "cert-zk-disclosed-count",
+                subText: "Salted SHA-256 digests confirmed",
+              }),
+              createDossierCell("Cryptographically Blinded Claims", String(report.withheld_count ?? 0), {
+                testId: "cert-zk-blinded-count",
+                subText: "Opaque sorted digests only · zero keys/values leaked",
+              }),
+            )
+          } else {
+            certDossier.classList.add("hidden")
+          }
+        }
+
+        if (zkSection && zkList && zkBlindedBanner) {
+          zkList.replaceChildren()
+          zkBlindedBanner.replaceChildren()
+          if (isZk) {
+            zkSection.classList.remove("hidden")
+            const blindedN = Number(report.withheld_count ?? 0)
+            const disclosedList = Array.isArray(report.disclosed_claims) ? report.disclosed_claims : []
+            if (zkSub) {
+              zkSub.textContent = `${disclosedList.length} verified disclosed · ${blindedN} Cryptographically Blinded Claim${blindedN === 1 ? "" : "s"}`
+            }
+            if (disclosedList.length === 0) {
+              const li = document.createElement("li")
+              li.className = "zk-claim-card"
+              const msg = document.createElement("span")
+              msg.className = "zk-claim-value"
+              msg.textContent = report.ok
+                ? "Zero claims disclosed (all committed claims are cryptographically blinded)."
+                : "Disclosed claims withheld because cryptographic verification failed."
+              li.appendChild(msg)
+              zkList.appendChild(li)
+            } else {
+              for (const c of disclosedList) {
+                const li = document.createElement("li")
+                li.className = "zk-claim-card"
+                li.dataset.claimKey = String(c.key)
+                const kEl = document.createElement("span")
+                kEl.className = "zk-claim-key"
+                kEl.textContent = String(c.key)
+                const vEl = document.createElement("span")
+                vEl.className = "zk-claim-value"
+                vEl.textContent = typeof c.value === "string" ? c.value : JSON.stringify(c.value)
+                const dEl = document.createElement("span")
+                dEl.className = "zk-claim-digest"
+                dEl.textContent = `sha256: ${String(c.digest || "").slice(0, 20)}…`
+                li.append(kEl, vEl, dEl)
+                zkList.appendChild(li)
+              }
+            }
+            zkBlindedBanner.classList.remove("hidden")
+            const bStrong = document.createElement("strong")
+            bStrong.textContent = `${blindedN} Cryptographically Blinded Claim${blindedN === 1 ? "" : "s"}`
+            const bNote = document.createElement("span")
+            bNote.textContent = "Committed inside the signed SHA-256 root as opaque sorted digests — neither claim keys nor values are present in this proof file."
+            zkBlindedBanner.append(bStrong, bNote)
+          } else {
+            zkSection.classList.add("hidden")
+            zkBlindedBanner.classList.add("hidden")
+          }
+        }
+
+        if (receiptSection && receiptList) {
+          receiptList.replaceChildren()
+          if (isCompliance && cert) {
+            receiptSection.classList.remove("hidden")
+            const kindEntries = Object.entries(cert.counts_by_kind ?? {})
+              .filter(([, count]) => Number(count) > 0)
+              .sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0]))
+            if (receiptSub) {
+              const totalE = Number(cert.entry_count ?? 0)
+              const kindTotal = kindEntries.length
+              receiptSub.textContent = `${totalE} ${totalE === 1 ? "receipt" : "receipts"} across ${kindTotal} ${kindTotal === 1 ? "evidence category" : "evidence categories"}`
+            }
+            if (kindEntries.length === 0) {
+              const emptyLi = document.createElement("li")
+              emptyLi.className = "receipt-chip"
+              const emptyLabel = document.createElement("span")
+              emptyLabel.className = "receipt-kind-label"
+              emptyLabel.textContent = "No receipt entries recorded in this pack"
+              const emptyCount = document.createElement("span")
+              emptyCount.className = "receipt-count"
+              emptyCount.textContent = "0"
+              emptyLi.append(emptyLabel, emptyCount)
+              receiptList.appendChild(emptyLi)
+            } else {
+              for (const [kind, count] of kindEntries) {
+                const li = document.createElement("li")
+                li.className = "receipt-chip"
+                li.dataset.receiptKind = kind
+                li.dataset.receiptCount = String(count)
+                const kindLbl = document.createElement("span")
+                kindLbl.className = "receipt-kind-label"
+                kindLbl.textContent = RECEIPT_KIND_LABELS[kind] ?? kind.replace(/_/gu, " ")
+                const cntEl = document.createElement("span")
+                cntEl.className = "receipt-count"
+                cntEl.textContent = String(count)
+                li.append(kindLbl, cntEl)
+                receiptList.appendChild(li)
+              }
+            }
+          } else {
+            receiptSection.classList.add("hidden")
+          }
+        }
+
+        provList.replaceChildren()
+        const provEntries = report.policy_provenance?.entries ?? []
+        if (provEntries.length > 0) {
+          provSection.classList.remove("hidden")
+          for (const e of provEntries) {
+            const li = document.createElement("li")
+            li.className = "prov-row"
+            li.dataset.policyId = e.policy_id
+            li.dataset.provenanceTier = e.tier
+            li.dataset.complianceProof = String(Boolean(e.compliance_proof))
+
+            const head = document.createElement("div")
+            head.className = "prov-head"
+            const pid = document.createElement("span")
+            pid.textContent = e.policy_id
+            const badge = document.createElement("span")
+            badge.className = `badge badge-tier-${e.tier}`
+            badge.dataset.testid = "provenance-tier-badge"
+            badge.dataset.tier = e.tier
+            badge.textContent = e.tier.toUpperCase()
+            head.append(pid, badge)
+
+            const labelEl = document.createElement("div")
+            labelEl.className = "prov-label"
+            labelEl.textContent = e.tier_label ?? PROVENANCE_TIER_LABELS[e.tier] ?? e.tier
+
+            const hashes = document.createElement("div")
+            hashes.className = "prov-hashes"
+            const pSha = document.createElement("span")
+            pSha.dataset.policySha256 = e.policy_sha256
+            pSha.textContent = `policy_sha256: ${e.policy_sha256}`
+            hashes.appendChild(pSha)
+            if (e.receipt_sha256) {
+              const rSha = document.createElement("span")
+              rSha.dataset.receiptSha256 = e.receipt_sha256
+              rSha.textContent = `receipt_sha256: ${e.receipt_sha256}`
+              hashes.appendChild(rSha)
+            }
+            const refSpan = document.createElement("span")
+            refSpan.textContent = `evidence_ref: ${e.evidence_ref}`
+            hashes.appendChild(refSpan)
+
+            li.append(head, labelEl, hashes)
+            provList.appendChild(li)
+          }
+        } else {
+          provSection.classList.add("hidden")
+        }
+
+        if (invHeadingRow) {
+          invHeadingRow.classList.remove("hidden")
+          if (invSub) {
+            invSub.textContent = `${report.summary.passed} of ${report.summary.total} passed`
+          }
+        }
+
+        invList.replaceChildren()
+        for (const item of report.invariants) {
+          const isCliRequired = item.ok && item.status === "requires_native_cli_verifier"
+          const li = document.createElement("li")
+          li.className = "inv-row"
+          li.dataset.invariantId = item.id
+          li.dataset.ok = String(item.ok)
+          if (isCliRequired) li.dataset.status = "requires_native_cli_verifier"
+
+          const head = document.createElement("div")
+          head.className = "inv-head"
+          const titleWrap = document.createElement("div")
+          titleWrap.className = "inv-title-wrap"
+          const codeEl = document.createElement("span")
+          codeEl.className = "inv-code"
+          codeEl.textContent = shortInvCode(item.id)
+          const title = document.createElement("span")
+          title.textContent = item.name
+          titleWrap.append(codeEl, title)
+
+          const badge = document.createElement("span")
+          badge.className = `badge ${!item.ok ? "badge-fail" : (isCliRequired ? "badge-warn" : "badge-pass")}`
+          badge.textContent = !item.ok ? "FAIL" : (isCliRequired ? "CLI REQUIRED" : "PASS")
+          head.append(titleWrap, badge)
+          li.appendChild(head)
+
+          const descText = INVARIANT_DESCRIPTIONS[item.id]
+          if (descText) {
+            const desc = document.createElement("p")
+            desc.className = "inv-desc"
+            desc.textContent = descText
+            li.appendChild(desc)
+          }
+
+          if (item.failures.length > 0) {
+            const sub = document.createElement("ul")
+            sub.className = "fail-list"
+            for (const f of item.failures) {
+              const fl = document.createElement("li")
+              fl.className = "fail-item"
+              fl.textContent = `${f.code} [${f.target}]: ${f.message}`
+              sub.appendChild(fl)
+            }
+            li.appendChild(sub)
+          }
+          invList.appendChild(li)
+        }
+
+        failList.replaceChildren()
+        const failSummary = document.getElementById("failure-summary")
+        for (const f of report.failures) {
+          const li = document.createElement("li")
+          li.className = "fail-item"
+          li.dataset.failureCode = f.code
+          li.textContent = `${f.code} (${f.invariant} / ${f.target}): ${f.message}`
+          failList.appendChild(li)
+        }
+        if (failSummary) {
+          if (report.failures.length > 0) failSummary.classList.remove("hidden")
+          else failSummary.classList.add("hidden")
+        }
+
+        if (certVerifiedAt) {
+          certVerifiedAt.textContent = `Verified offline at ${formatUtcTimestamp(cert?.verified_at ?? new Date().toISOString())}`
+        }
+      }
+
+      async function runAndRender(raw) {
+        const report = await verifyAnyBundle(raw)
+        renderReport(report)
+        window.__daytonLastVerificationReport = report
+        return report
+      }
+
+      window.daytonVerifyProofBundle = runAndRender
+      window.daytonVerifyAnyBundle = runAndRender
+
+      const backLink = document.getElementById("back-to-workspace")
+      if (backLink && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+        backLink.classList.remove("hidden")
+      }
+
+      const printBtn = document.getElementById("print-cert-btn")
+      if (printBtn) {
+        printBtn.addEventListener("click", () => {
+          window.print()
+        })
+      }
+
+      const fileInput = document.getElementById("bundle-file")
+      const jsonArea = document.getElementById("bundle-json")
+      const verifyBtn = document.getElementById("verify-btn")
+      const dropzone = document.getElementById("dropzone")
+
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files?.[0]
+        if (!file) return
+        const text = await file.text()
+        await runAndRender(text)
+      })
+      verifyBtn.addEventListener("click", async () => { await runAndRender(jsonArea.value) })
+      dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover") })
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
+      dropzone.addEventListener("drop", async (e) => {
+        e.preventDefault()
+        dropzone.classList.remove("dragover")
+        const file = e.dataTransfer?.files?.[0]
+        if (!file) return
+        await runAndRender(await file.text())
+      })
+    })()
+  </script>
+</body>
+</html>
