@@ -1,4 +1,4 @@
-# @aculeus/mosler-pqc
+# mosler-pqc
 
 Mosler Tight Core v1.0 is a public JavaScript reference implementation for exchanging keys, encrypting messages and verifying receipts offline. It has zero npm dependencies. The native paths require Node.js ≥24.5.0 with OpenSSL ≥3.5.0 and the relevant algorithms enabled. [Repository](https://github.com/Aculeus-inc/mosler-pqc) · [Apache-2.0 license](LICENSE)
 
@@ -25,7 +25,7 @@ Use these examples as ES modules in a project with the package installed, or fro
 import assert from 'node:assert/strict'
 import {
   generateXWingKeyPair, xwingEncapsulate, xwingDecapsulate, sealDualAead, openDualAead,
-} from '@aculeus/mosler-pqc/hybrid-pqc'
+} from 'mosler-pqc/hybrid-pqc'
 
 const recipient = generateXWingKeyPair()
 const { enc, sharedSecret } = xwingEncapsulate(recipient.publicKeyRaw)
@@ -39,12 +39,12 @@ assert.equal(openDualAead(key, sealed, options).toString(), 'hello')
 
 ```js
 import assert from 'node:assert/strict'
-import { dualHash } from '@aculeus/mosler-pqc/hybrid-pqc'
+import { dualHash } from 'mosler-pqc/hybrid-pqc'
 import {
   generateFastTurnKeyPair, signFastTurnReceipt, verifyFastTurnReceipt,
   buildMerkleReceiptTree, verifyMerkleInclusionProof, generateMerkleReceiptKeyPair,
   signMerkleReceiptRoot, verifyMerkleReceiptRoot,
-} from '@aculeus/mosler-pqc/merkle-receipt'
+} from 'mosler-pqc/merkle-receipt'
 
 const signer = generateFastTurnKeyPair()
 const turn = { seq: 1, action: 'recorded' }
@@ -63,8 +63,8 @@ assert.ok(verifyMerkleInclusionProof(leaf, tree.getProof(0), anchor.root).verifi
 
 ```js
 import assert from 'node:assert/strict'
-import { generateTripleWitnessKeyPair } from '@aculeus/mosler-pqc/hybrid-pqc'
-import { buildVcrReceipt, verifyVcrReceipt } from '@aculeus/mosler-pqc/vcr'
+import { generateTripleWitnessKeyPair } from 'mosler-pqc/hybrid-pqc'
+import { buildVcrReceipt, verifyVcrReceipt } from 'mosler-pqc/vcr'
 
 const keys = generateTripleWitnessKeyPair()
 const receipt = buildVcrReceipt({ runId: 'example-run', project: 'example', pqKeyBundle: keys })
@@ -75,7 +75,7 @@ assert.ok(check.valid, check.errors.join(', '))
 **Bind a quote to the current TLS connection.** Create the verifier once with the vendor root pins and approved measurements from local policy. Call the returned function with a connected TLS socket, the peer's quote envelope and the locally issued challenge. The verifier shares its replay cache across connections.
 
 ```js
-import { createRaTlsVerifier, deriveTlsBinding } from '@aculeus/mosler-pqc/ra-tls'
+import { createRaTlsVerifier, deriveTlsBinding } from 'mosler-pqc/ra-tls'
 
 export function checkAttestationWith({ trustedVendorRootSpkis, allowedMeasurements }) {
   const verifier = createRaTlsVerifier({ trustedVendorRootSpkis, allowedMeasurements })

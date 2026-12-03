@@ -60,7 +60,7 @@ const keys = api.generateTripleWitnessKeyPair()
 const other = api.generateTripleWitnessKeyPair()
 
 test("package exports resolve to the Tight Core implementation and standalone browser file", async () => {
-  const prefix = "@aculeus/mosler-pqc"
+  const prefix = "mosler-pqc"
   for (const [subpath, module] of [
     ["", "./index.mjs"], ["/hybrid-pqc", "./hybrid-pqc.mjs"], ["/merkle-receipt", "./merkle-receipt.mjs"],
     ["/vcr", "./vcr/index.mjs"], ["/ra-tls", "./ra-tls/attestation.mjs"],

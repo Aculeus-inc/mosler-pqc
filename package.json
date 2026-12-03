@@ -1,5 +1,5 @@
 {
-  "name": "@aculeus/mosler-pqc",
+  "name": "mosler-pqc",
   "version": "1.0.0",
   "description": "Tight Core post-quantum cryptography, attestation and offline receipt verification",
   "type": "module",
